@@ -1,0 +1,6 @@
+
+
+# others
+.DS_store
+.idea/*
+.ipynb_checkpoints/
