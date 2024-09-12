@@ -1,0 +1,17 @@
+{
+  "dpi" : 400,
+  "PT_option" : {
+    "linear" : {
+      "lower_P" : 0,
+      "upper_P" : 90,
+      "lower_T" : 1000,
+      "upper_T" : 8500
+    },
+    "log" : {
+      "lower_P" : 1,
+      "upper_P" : 2000,
+      "lower_T" : 1000,
+      "upper_T" : 8500
+    }
+  }
+}
