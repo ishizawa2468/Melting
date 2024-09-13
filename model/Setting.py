@@ -3,11 +3,11 @@
 
 """
 
+from Common import Common
 import os
 
-class Setting:
+class Setting(Common):
     def __init__(self):
+        super().__init__()
         self.path_to_setting = "../../setting"
 
-    def test(self):
-        print(os.listdir(self.path_to_setting))
