@@ -1,26 +1,34 @@
 """
 設定に関するjsonやcsv, pathなどを処理するクラス
-
 """
 
 from Common import Common
 import os
 import json
+import pandas as pd
 from termcolor import colored
 
 
 class Setting(Common):
+    """
+    各種settingオブジェクトの操作口
+    """
     def __init__(self):
         super().__init__()
         self.path_to_setting = "../../setting"
         self.path_to_ref_data = "../../ref_data"
 
+    # TODO def run()で_Runオブジェクトを設定して、notebookでsetting.run.allとかsetting.run.chooseとかできるようにする
 
     def display_files_recursively(self, directory, level=0):
         """
         指定されたディレクトリ内のファイルを階層構造で表示するメソッド。
         """
         for item in os.listdir(directory):
+            if item == "Tcalib":
+                # T_calibはskip
+                continue
+
             item_path = os.path.join(directory, item)
             if os.path.isdir(item_path):
                 if not is_ignore(item):
@@ -35,7 +43,7 @@ class Setting(Common):
             else:
                 # その他のファイルは通常のアイコンと色をつける
                 if not is_ignore(item):
-                    print(f"{'|  ' * level}└── {colored('  ' + item, 'gray')}")
+                    print(f"{'|  ' * level}└── {colored('  ' + item, 'light_grey')}")
 
     def display_setting_files(self):
         """
@@ -53,7 +61,6 @@ class Setting(Common):
         storage_editor = _StorageEditor()
         storage_editor.display_current_setting()
 
-
 def is_ignore(item):
     if item == "__pycache__":
         return True
@@ -63,6 +70,41 @@ def is_ignore(item):
         return True
     else:
         return False
+
+
+class _Run(Setting):
+    def __init__(self):
+        super.__init__()
+        self.path_to_run_list = os.path.join(self.path_to_ref_data, "run_list.csv")
+        self.run_df = pd.read_csv(self.path_to_run_list)
+
+    def get_run_list(self) -> pd.DataFrame:
+        return self.run_df
+
+    def display_run_list(self):
+        print(self.run_df)
+
+
+    def choose_run(self, *, query):
+        if isinstance(query, int):
+            # queryがint型の場合、dataframeのidで検索
+            if 'id' in self.run_df.columns:
+                result = self.run_df[self.run_df['id'] == query]
+            else:
+                raise ValueError("idカラムがDataFrameに存在しません。")
+        elif isinstance(query, str):
+            # queryがstr型の場合、run_nameで検索
+            result = self.run_df[self.run_df['run_name'] == query]
+        else:
+            raise ValueError("クエリはint（id）またはstr（run_name）で指定してください。")
+
+        # 結果が見つからない場合の処理
+        if result.empty:
+            print("該当するランが見つかりませんでした。")
+        else:
+            return result
+
+
 
 class _StorageEditor(Setting):
     def __init__(self):

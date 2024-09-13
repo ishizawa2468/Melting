@@ -12,4 +12,4 @@ from Setting import Setting
 
 setting = Setting()
 
-setting.show_storage_setting()
+setting.
