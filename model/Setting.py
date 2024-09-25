@@ -17,10 +17,23 @@ class Setting(Common):
         super().__init__()
         self.path_to_setting = "../../setting"
         self.path_to_ref_data = "../../ref_data"
+        self.path_to_run_params = "../../run_params"
 
-    # TODO def run()で_Runオブジェクトを設定して、notebookでsetting.run.allとかsetting.run.chooseとかできるようにする
+    def display_setting_files(self):
+        """
+        settingディレクトリとref_dataディレクトリ内のファイルを階層構造で表示するメソッド。
+        """
+        print("\n-- 設定ファイル表示 --")
+        print("settingディレクトリ内のファイル:")
+        self._display_files_recursively(self.path_to_setting)
 
-    def display_files_recursively(self, directory, level=0):
+        print("\nrun_paramsフォルダ内のファイル:")
+        self._display_files_recursively(self.path_to_run_params)
+
+        print("\nref_dataディレクトリ内のファイル:")
+        self._display_files_recursively(self.path_to_ref_data)
+
+    def _display_files_recursively(self, directory, level=0):
         """
         指定されたディレクトリ内のファイルを階層構造で表示するメソッド。
         """
@@ -33,7 +46,7 @@ class Setting(Common):
             if os.path.isdir(item_path):
                 if not is_ignore(item):
                     print(f"{'|  ' * level}├── {colored('🗄 ' + item + '/', 'black')}")  # ディレクトリの場合
-                self.display_files_recursively(item_path, level + 1)
+                self._display_files_recursively(item_path, level + 1)
             elif item.endswith('.json'):
                 # JSONファイルには特定のアイコンと色をつける
                 print(f"{'|  ' * level}└── {colored('📘 ' + item, 'magenta')}")
@@ -44,17 +57,6 @@ class Setting(Common):
                 # その他のファイルは通常のアイコンと色をつける
                 if not is_ignore(item):
                     print(f"{'|  ' * level}└── {colored('  ' + item, 'light_grey')}")
-
-    def display_setting_files(self):
-        """
-        settingディレクトリとref_dataディレクトリ内のファイルを階層構造で表示するメソッド。
-        """
-        print("\n-- 設定ファイル表示 --")
-        print("settingディレクトリ内のファイル:")
-        self.display_files_recursively(self.path_to_setting)
-
-        print("\nref_dataディレクトリ内のファイル:")
-        self.display_files_recursively(self.path_to_ref_data)
 
     def show_storage_setting(self):
         print("\n-- ファイルの参照・保存先一覧 --")
