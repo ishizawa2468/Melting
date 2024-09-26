@@ -1,6 +1,5 @@
 {
-  "path_to_exp_data": "/Volumes/T7 Touch/data",
+  "path_to_data_root": "/Volumes/T7 Touch/data",
   "path_to_save_fig": "/Volumes/T7 Touch/fig",
-  "path_to_log_folder": "/Volumes/T7 Touch/log",
-  "path_to_ref_data": ""
+  "path_to_log_folder": "/Volumes/T7 Touch/log"
 }
