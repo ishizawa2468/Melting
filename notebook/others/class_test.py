@@ -12,4 +12,4 @@ from Setting import Setting
 
 setting = Setting()
 
-setting.
+setting.display_setting_files()
