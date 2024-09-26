@@ -8,8 +8,16 @@ sys.path.append(os.path.abspath('../'))
 import init_notebook
 # ↑の設定はこの階層のすべてのnotebookに書かないといけない
 
-from Setting import Setting
+"""RunsControllerのテスト"""
+from Runs import RunsController
+rc = RunsController()
+rc.choose_run()
 
-setting = Setting()
+"""Storageのテスト"""
+# from Storage import Storage
+# storage = Storage()
 
-setting.display_setting_files()
+"""Settingのテスト"""
+# from Setting import Setting
+# setting = Setting()
+# setting.display_setting_files()

@@ -66,5 +66,3 @@ def ignore(item):
         return True
     else:
         return False
-
-
