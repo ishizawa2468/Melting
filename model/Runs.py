@@ -9,6 +9,7 @@ class Run(Setting):
         super().__init__()
         self.path_to_current_run = os.path.join(self.path_to_run_params, "current_run.txt")
         self.path_to_record = os.path.join(self.path_to_run_params, 'record')
+        self.storage = Storage()
         ## self.path_to_runs_list = os.path.join(self.path_to_run_params, "run_list.csv")
 
     def create_writer(self):
@@ -43,11 +44,10 @@ class Run(Setting):
                 print(f"{file} is out of target.") if log else None
 
     def get_rel_path(self, path=""):
-        storage = Storage() # pathを使いたいのでオブジェクト化
-        data_root = storage.path_to_data_root
+        data_root = self.storage.path_to_data_root
         if data_root not in path:
             raise Exception(f"{path} は {data_root} を含みません。")
-        return path.replace(data_root, "")
+        return path.replace(data_root + "/", "")
 
 
 """
@@ -59,13 +59,12 @@ class RunsController(Run):
 
     # 対話型で操作する
     def choose_run(self) -> str:
-        storage = Storage() # pathを使いたいのでオブジェクト化
         # 初期化
         sample_path, cell_path, run_path = None, None, None
         # 試料を選択
         while sample_path is None:
             print("\n試料を選択")
-            sample_path = self._get_input(storage.path_to_data_root) # 選択肢を受け取り、pathを得る
+            sample_path = self._get_input(self.storage.path_to_data_root) # 選択肢を受け取り、pathを得る
         self.sample_name = sample_path.split('/')[-1] # 名前だけsetする
         # セルを選択
         while cell_path is None:
@@ -156,10 +155,23 @@ class RunWriter(Run):
 class RunReader(Run):
     def __init__(self):
         super().__init__()
+        self._set_run()
+        self._read_current_record()
+        self._set_abs_path()
 
-    """current_run.txtから現在のrunを取得し、そのrunのjsonを読み込む"""
-    def set_run_path(self) -> dict:
-        return _read_record()
+    """current_run.txtから現在のrunを取得する"""
+    def _set_run(self):
+        with open(self.path_to_current_run, 'r') as f:
+            run = f.read()
+        self.current_run = run
 
-    def _read_record(self):
-        path = os.path.join(self.path_to_record, f"{self.cell_name}_{self.run_name}.json")
+    """current_runのjsonを読み込む"""
+    def _read_current_record(self) -> dict:
+        path = os.path.join(self.path_to_record, f"{self.current_run}.json")
+        with open(path, 'r') as f:
+            record = json.load(f)
+        self.record = record
+
+    """外部ストレージからのpathを設定"""
+    def _set_abs_path(self):
+        self.abs_path = os.path.join(self.storage.path_to_data_root, self.record['rel_path'])
