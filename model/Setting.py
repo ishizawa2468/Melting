@@ -16,6 +16,10 @@ class Setting(Common):
         self.path_to_ref_data = "../../params/ref_data"
         self.path_to_run_params = "../../params/runs"
 
+class SettingViewer(Setting):
+    def __init__(self):
+        super().__init__()
+
     def display_setting_files(self, lists=["setting", "runs", "ref_data"]):
         """
         settingディレクトリとref_dataディレクトリ内のファイルを階層構造で表示するメソッド。

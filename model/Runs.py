@@ -4,17 +4,58 @@ import pandas as pd
 from Setting import Setting
 from Storage import Storage
 
+class Run(Setting):
+    def __init__(self):
+        super().__init__()
+        self.path_to_record = os.path.join(self.path_to_run_params, 'record')
+        ## self.path_to_runs_list = os.path.join(self.path_to_run_params, "run_list.csv")
+        ## self.run_df = pd.read_csv(self.path_to_runs_list)
+
+    def create_writer(self):
+        self.writer = RunWriter()
+        self.writer.cell_name = self.cell_name
+        self.writer.run_name = self.run_name
+        self.writer.run_path = self.run_path
+
+    def create_controller(self):
+        self.controller = RunsController()
+
+    def sync_from_controller(self):
+        # controllerの値をRunに同期
+        self.sample_name = self.controller.sample_name
+        self.cell_name = self.controller.cell_name
+        self.run_name = self.controller.run_name
+        self.run_path = self.controller.run_path
+
+    def get_file_path(self, target="", excludes=[], log=False) -> str:
+        # targetsを含んでexcludesを含まないものを返す
+        files = os.listdir(self.run_path)
+        for i, file in enumerate(files):
+            print(f"{i+1}: {file}") if log else None
+            if target in file: # targetが入るファイル名
+                for ex in excludes: # excludesのどれかに該当するものを弾く該当する
+                    if ex in file:
+                        print(f"target: {file}, but excluded by {ex}") if log else None
+                        continue
+                print(f"target: {file}") if log else None
+                return file
+            else:
+                print(f"{file} is out of target.") if log else None
+
+    def get_rel_path(self, path=""):
+        storage = Storage() # pathを使いたいのでオブジェクト化
+        data_root = storage.path_to_data_root
+        if data_root not in path:
+            raise Exception(f"{path} は {data_root} を含みません。")
+        return path.replace(data_root, "")
+
+
 """
 runの設定のコントローラー
 """
-class RunsController(Setting):
+class RunsController(Run):
     def __init__(self):
         super().__init__()
-        # runsへのpath設定とリスト読み込み
-        self.path_to_runs_list = os.path.join(self.path_to_run_params, "run_list.csv")
-        self.path_to_current_run = os.path.join(self.path_to_run_params, "current_run.txt")
-        self.run_df = pd.read_csv(self.path_to_runs_list)
-        # データストレージへのpath
 
     # 対話型で操作する
     def choose_run(self) -> str:
@@ -23,19 +64,23 @@ class RunsController(Setting):
         sample_path, cell_path, run_path = None, None, None
         # 試料を選択
         while sample_path is None:
-            print("試料を選択")
-            sample_path = self._talk_with_user(storage.path_to_data_root)
+            print("\n試料を選択")
+            sample_path = self._get_input(storage.path_to_data_root) # 選択肢を受け取り、pathを得る
+        self.sample_name = sample_path.split('/')[-1] # 名前だけsetする
         # セルを選択
         while cell_path is None:
-            print("セルを選択")
-            cell_path = self._talk_with_user(sample_path)
+            print("\nセルを選択")
+            cell_path = self._get_input(sample_path)
+        self.cell_name = cell_path.split('/')[-1]
         # runを選択
         while run_path is None:
-            print("runを選択")
-            run_path = self._talk_with_user(cell_path)
+            print("\nrunを選択")
+            run_path = self._get_input(cell_path)
+        self.run_path = run_path
+        self.run_name = run_path.split('/')[-1]
         return run_path
 
-    def _talk_with_user(self, path) -> str:
+    def _get_input(self, path) -> str:
         folders: list = self._search_folder(path)
         folders = self._exclude_specific_files(items=folders,
                                                exclusions=['_', '.'])
@@ -81,3 +126,30 @@ class RunsController(Setting):
     def _display_folders(self, target_list: list):
         for i, item in enumerate(target_list):
             print(f"  {i+1: >2}: {item}")
+
+class RunWriter(Run):
+    def __init__(self):
+        super().__init__()
+        self.path_to_current_run = os.path.join(self.path_to_run_params, "current_run.txt")
+
+    def get_run_name(self, run_path: str) -> str:
+        return run_path.split('/')[-2] + "_" + run_path.split('/')[-1]
+
+    def update_current_run(self, run_name: str):
+        # 一応変更前を告知する
+        with open(self.path_to_current_run, 'r') as f:
+            content = f.read()
+            print("前に設定されていたrun: " + content)
+        # 古いのを消して、新しいものを記入する
+        with open(self.path_to_current_run, 'w') as f:
+            f.write(run_name)
+        # 新しいのを表示
+        with open(self.path_to_current_run, 'r') as f:
+            content = f.read()
+            print("設定されたrun: " + content)
+
+    def save_record(self, record: {}):
+        path = os.path.join(self.path_to_record, f"{self.cell_name}_{self.run_name}.json")
+        with open(path, 'w') as f:
+            json.dump(record, f, ensure_ascii=False)
+        print(f"Saved at {path}")
