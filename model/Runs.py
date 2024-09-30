@@ -7,9 +7,9 @@ from Storage import Storage
 class Run(Setting):
     def __init__(self):
         super().__init__()
+        self.path_to_current_run = os.path.join(self.path_to_run_params, "current_run.txt")
         self.path_to_record = os.path.join(self.path_to_run_params, 'record')
         ## self.path_to_runs_list = os.path.join(self.path_to_run_params, "run_list.csv")
-        ## self.run_df = pd.read_csv(self.path_to_runs_list)
 
     def create_writer(self):
         self.writer = RunWriter()
@@ -130,7 +130,6 @@ class RunsController(Run):
 class RunWriter(Run):
     def __init__(self):
         super().__init__()
-        self.path_to_current_run = os.path.join(self.path_to_run_params, "current_run.txt")
 
     def get_run_name(self, run_path: str) -> str:
         return run_path.split('/')[-2] + "_" + run_path.split('/')[-1]
@@ -153,3 +152,14 @@ class RunWriter(Run):
         with open(path, 'w') as f:
             json.dump(record, f, ensure_ascii=False)
         print(f"Saved at {path}")
+
+class RunReader(Run):
+    def __init__(self):
+        super().__init__()
+
+    """current_run.txtから現在のrunを取得し、そのrunのjsonを読み込む"""
+    def set_run_path(self) -> dict:
+        return _read_record()
+
+    def _read_record(self):
+        path = os.path.join(self.path_to_record, f"{self.cell_name}_{self.run_name}.json")
