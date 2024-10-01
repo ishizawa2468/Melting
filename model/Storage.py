@@ -13,6 +13,7 @@ class Storage(Setting):
         with open(self.path_to_storage_json, "r") as f:
             data = json.load(f)
         self.path_to_data_root = data.get("path_to_data_root") # 実験データのrootフォルダ
+        self.path_to_run_hdf = data.get("path_to_run_hdf")
         # 図を保存するとこ
         # ログを保存するとこ
 

@@ -2,6 +2,7 @@
 温度に関するクラス
 """
 import pandas as pd
+from SpeFile import SpeFile
 
 class TemperatureDist:
     def __init__(self, path: str):
@@ -29,4 +30,5 @@ class TemperatureDist:
         self.df = df
 
     def _read_from_spe(self, path):
-        pass
+        dist_spe = SpeFile(path)
+        # TODO setする

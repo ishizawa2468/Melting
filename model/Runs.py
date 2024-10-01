@@ -1,6 +1,5 @@
 import os
 import json
-import pandas as pd
 from Setting import Setting
 from Storage import Storage
 
@@ -11,6 +10,14 @@ class Run(Setting):
         self.path_to_record = os.path.join(self.path_to_run_params, 'record')
         self.storage = Storage()
         ## self.path_to_runs_list = os.path.join(self.path_to_run_params, "run_list.csv")
+
+    def get_run_name(self):
+        with open(self.path_to_current_run, 'r') as f:
+            run_name = f.read()
+        return run_name
+
+    def get_run_hdf5_path(self):
+        return os.path.join(self.storage.path_to_run_hdf, self.get_run_name()+".hdf5")
 
     def create_writer(self):
         self.writer = RunWriter()
