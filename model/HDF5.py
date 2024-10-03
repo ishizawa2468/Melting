@@ -17,11 +17,11 @@ class HDF5Writer(HDF5):
     def __init__(self, *, file_path):
         super().__init__(file_path)
         if not os.path.exists(file_path):
-            self.create_file()
+            self._create_file()
         else:
             print("HDF5ファイルが見つかりました: " + self.file_name)
 
-    def create_file(self):
+    def _create_file(self):
         with h5py.File(self.file_name, 'w') as f:
             f.create_group('entry')
         print("HDF5ファイルが作成されました: " + self.file_name)

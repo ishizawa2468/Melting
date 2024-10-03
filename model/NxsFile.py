@@ -10,6 +10,7 @@ import time
 import h5py
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
 
+from Setting import Setting
 from HDF5 import HDF5Reader
 
 
@@ -17,9 +18,11 @@ class NxsFile(HDF5Reader):
     def __init__(self, nxs_path=None, poni_path=None, mask_path=None):
         self.filepath = nxs_path
         print(f"Load Nexus: {self.filepath}")
-        self.path_to_params = "/entry/instrument/detector"
-        self._read_params() # 日付などを読み取る。poniを探すのに使う
+        self.path_to_detector = "/entry/instrument/detector"
+        self._read_params()
         self._create_integrator() # AzimuthalIntegratorを作成する
+        # poniとmaskへのpathを設定する
+        self._set_ref_path()
         # poniの設定
         if poni_path is None:
             poni_path = self._find_poni()
@@ -29,12 +32,25 @@ class NxsFile(HDF5Reader):
             mask_path = self._find_mask()
         self.set_mask(mask_path=mask_path)
 
+    def _read_params(self):
+        with h5py.File(self.filepath, 'r') as f:
+            self.exposure_ms = f.get(os.path.join(self.path_to_detector, 'count_time'))[0]
+            self.filename = f.get(os.path.join(self.path_to_detector, 'collection/save_file_name'))[0].__str__()[2:-7]
+        self.fps = 1_000.0 / self.exposure_ms
+
+    def _create_integrator(self):
+        ai = AzimuthalIntegrator()
+        self.ai = ai
+
+    def _set_ref_path(self):
+        setting = Setting()
+
+
     """maskファイルの設定"""
     def set_mask(self, *, mask_path=None):
         if mask_path.endswith('.npy'):
-            self.mask = np.load(mask_path) # FIXME これだとaiには設定されてないんでは？
+            self.ai.mask = np.load(mask_path) # aiを作成した後でないとエラー
             print(f"Set mask: {mask_path}")
-            print(f"\tMask shape: {self.mask.shape}")
         else:
             raise Exception(f'Mask path {mask_path} not .npy')
 
@@ -45,26 +61,16 @@ class NxsFile(HDF5Reader):
         else:
             self.poni_path = poni_path
             print(f"Set poni: {self.poni_path}")
-            ai = AzimuthalIntegrator()
-            ai.load(self.poni_path)
-            self.ai = ai
+            self.ai.load(self.poni_path)
 
-    def _read_params(self):
+    def _read_all_img(self):
         with h5py.File(self.filepath, 'r') as f:
-            self.exposure_time = f.get(os.path.join(self.path_to_params, 'count_time'))
+            self.dataset = f.get(os.path.join(self.path_to_detector, 'data'))[:]
+            pass
 
     def get_data(self, rotation=False): # これあとで消す
-        print("データを読み込み中...")
-        t1 = time.time()
-
-        self.dataset = self.data_file.get('/entry/instrument/detector/data')
         tmp_data = self.dataset[:] # NOTE dioptasのLambdaLoaderの読み込みと反転になっていたので、反転してる
         self.data = tmp_data[:, ::-1, :] # ここで反転。https://github.com/Dioptas/Dioptas/blob/5dff77dd0c4d3987f24c967a930b46166b069613/dioptas/model/loader/LambdaLoader.py
-        self.exposure_ms = self.data_file.get('/entry/instrument/detector/count_time')[0]
-        self.framerate_sec = 1000.0 / self.exposure_ms
-        self.filename = self.data_file.get('/entry/instrument/detector/collection/save_file_name')[0].__str__()[2:-7]
-        del self.data_file
-        del self.dataset
 
         self.frame_num = self.data.shape[0]
         self.x_pixel = self.data.shape[1]
