@@ -113,6 +113,11 @@ selected_items = []
 
 # 左側のカラムにツリー構造を表示
 with col1:
+    st.markdown( # TODO せっかくmarkdownで書くのでかっこよくする
+        """
+        ### 【設定ファイルツリー】
+        """
+    )
     new_selected_items = tree(
         items=directory_structure,
         width=500,
@@ -188,6 +193,11 @@ if 'file_extension' not in st.session_state:
 
 # 中央カラムに選択されたアイテムを表示
 with col2:
+    st.markdown(
+        """
+        ### 【ファイル表示】
+        """
+    )
     if selected_items:
         st.write("選択されたファイルのパス:")
         st.write(f"{selected_path}")
@@ -243,6 +253,11 @@ with col2:
 
 # 右側のカラムに編集機能を表示
 with col3:
+    st.markdown(
+        """
+        ### 【編集】
+        """
+    )
     if selected_items and st.session_state['file_content'] is not None:
         selected_item = selected_items[0]
         selected_path = path_map.get(selected_item, "")
