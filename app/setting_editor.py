@@ -21,6 +21,14 @@ st.markdown(
     unsafe_allow_html=True
 )
 
+# Title
+st.markdown(
+    """
+    # Welcome to Setting Editor!
+    """
+)
+st.divider()
+
 # paramsのルートパスを定義
 root_path = "params/"
 
@@ -84,8 +92,6 @@ selected_items = []
 with col1:
     new_selected_items = tree(
         items=directory_structure,
-        label="ファイル・フォルダを選択してください",
-        description="paramsディレクトリの内容を表示しています",
         width=500,
         height=600,
         open_all=True,
@@ -98,6 +104,19 @@ with col1:
 if new_selected_items:
     # 常に最後に選択されたアイテムのみを保持
     selected_items = new_selected_items[-1:]  # 最後のアイテムだけを取り出す
+
+    # フォルダが選択された場合の処理
+    selected_item = selected_items[0]
+    selected_path = path_map.get(selected_item, "パスが見つかりません")
+
+    if os.path.isdir(selected_path):
+        # フォルダ内のファイルを取得
+        folder_contents = os.listdir(selected_path)
+        # JSONファイルが1つだけ存在する場合は自動的にそれを選択
+        json_files = [f for f in folder_contents if f.endswith(".json")]
+        if len(json_files) == 1:
+            selected_items = [json_files[0]]
+            selected_path = os.path.join(selected_path, json_files[0])
 
 # PONIファイルのフォーマット関数
 def format_poni_content(content):
@@ -144,12 +163,9 @@ if 'file_content' not in st.session_state:
 if 'file_extension' not in st.session_state:
     st.session_state['file_extension'] = None
 
-# 右側のカラムに選択されたアイテムを表示
+# 中央カラムに選択されたアイテムを表示
 with col2:
     if selected_items:
-        selected_item = selected_items[0]  # 最後のアイテムを取得
-        selected_path = path_map.get(selected_item, "パスが見つかりません")  # フルパスを辞書から取得
-
         st.write("選択されたファイルのパス:")
         st.write(f"{selected_path}")
 
@@ -204,7 +220,7 @@ with col2:
 
 # 右側のカラムに編集機能を表示
 with col3:
-    if selected_items and st.session_state['file_content']:
+    if selected_items and st.session_state['file_content'] is not None:
         selected_item = selected_items[0]
         selected_path = path_map.get(selected_item, "")
         file_extension = st.session_state['file_extension']
@@ -213,8 +229,8 @@ with col3:
             if file_extension in ["csv", "json", "txt"]:
                 if file_extension == "csv":
                     df = st.session_state['file_content']
-                    st.write("編集内容:")
-                    edited_df = st.experimental_data_editor(df)
+                    st.write("編集:")
+                    edited_df = st.data_editor(df)  # experimental_data_editor から data_editor に変更
                     if st.button("保存"):
                         # トランザクション的に保存
                         success, error = transactional_save(
@@ -232,8 +248,8 @@ with col3:
 
                 elif file_extension == "json":
                     data = st.session_state['file_content']
-                    st.write("編集内容:")
-                    edited_json = st.text_area("編集内容", json.dumps(data, indent=4), height=400)
+                    st.write("編集:")
+                    edited_json = st.text_area("↓書き換えて【保存】ボタンを押す", json.dumps(data, indent=4), height=400)
                     if st.button("保存"):
                         # トランザクション的に保存
                         success, error = transactional_save(
@@ -252,8 +268,8 @@ with col3:
 
                 elif file_extension == "txt":
                     content = st.session_state['file_content']
-                    st.write("編集内容:")
-                    edited_content = st.text_area("編集内容", content, height=400)
+                    st.write("編集:")
+                    edited_content = st.text_area("↓書き換えて【保存】ボタンを押す", content, height=400)
                     if st.button("保存"):
                         # トランザクション的に保存
                         success, error = transactional_save(
