@@ -16,6 +16,10 @@ st.markdown(
         padding-left: 5%;
         padding-right: 5%;
     }
+    
+    h1, h3 {
+        padding-top: 0 !important;
+    }
     </style>
     """,
     unsafe_allow_html=True
@@ -27,6 +31,25 @@ st.markdown(
     # Welcome to Setting Editor!
     """
 )
+col_Aim, col_Note = st.columns([1, 1])  # 左:右 = 1:1のレイアウト
+with col_Aim:
+    st.markdown(
+        """
+        ### 目的
+        - 設定ファイルを閲覧しやすくする
+        - プログラムで参照されるjson, csv, txtをブラウザGUIで編集できるようにする。
+        """
+    )
+with col_Note:
+    st.markdown(
+        """
+        ### NOTE
+        - 複数選んでも、基本的に最後に選択したものが表示され、編集できます。
+        - ファイルは基本的に1つだけ選択した状態で編集することを推奨します。
+            - たくさん選ぶと、バグで目的のファイルが表示されないことがあります。
+        """
+    )
+
 st.divider()
 
 # paramsのルートパスを定義
@@ -93,7 +116,7 @@ with col1:
     new_selected_items = tree(
         items=directory_structure,
         width=500,
-        height=600,
+        height=500,
         open_all=True,
         checkbox=True,
         show_line=True,
@@ -249,7 +272,7 @@ with col3:
                 elif file_extension == "json":
                     data = st.session_state['file_content']
                     st.write("編集:")
-                    edited_json = st.text_area("↓書き換えて【保存】ボタンを押す", json.dumps(data, indent=4), height=400)
+                    edited_json = st.text_area("↓書き換えて【保存】ボタンを押す", json.dumps(data, indent=4), height=300)
                     if st.button("保存"):
                         # トランザクション的に保存
                         success, error = transactional_save(
@@ -269,7 +292,7 @@ with col3:
                 elif file_extension == "txt":
                     content = st.session_state['file_content']
                     st.write("編集:")
-                    edited_content = st.text_area("↓書き換えて【保存】ボタンを押す", content, height=400)
+                    edited_content = st.text_area("↓書き換えて【保存】ボタンを押す", content, height=200)
                     if st.button("保存"):
                         # トランザクション的に保存
                         success, error = transactional_save(
