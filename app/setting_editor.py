@@ -86,6 +86,20 @@ with col1:
         key="params_tree"
     )
 
+# PONIファイルのフォーマット関数
+def format_poni_content(content):
+    formatted_content = ""
+    for line in content.splitlines():
+        if line.startswith("#"):  # コメント行はそのまま表示
+            formatted_content += f"{line}\n"
+        else:
+            if ":" in line:
+                key, value = line.split(":", 1)
+                formatted_content += f"{key.strip()}: {value.strip()}\n"
+            else:
+                formatted_content += f"{line}\n"
+    return formatted_content
+
 # 右側のカラムに選択されたアイテムを表示
 with col2:
     if selected_items:
@@ -120,7 +134,11 @@ with col2:
                 try:
                     with open(selected_path, 'r') as f:
                         content = f.read()
-                    st.text_area("ファイルの内容", content, height=400)
+                    if file_extension == "poni":
+                        formatted_content = format_poni_content(content)
+                        st.code(formatted_content, language="plaintext")  # 修正箇所
+                    else:
+                        st.code(content, language="plaintext")  # 修正箇所
                 except Exception as e:
                     st.write(f"テキストファイルの読み込みに失敗しました: {e}")
 
