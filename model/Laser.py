@@ -8,23 +8,33 @@ import numpy as np
 
 class LaserProfile(Common):
     def __init__(self):
+        super().__init__() # ログ用
         """
         (Laser linear controlの画面を参照している)
         """
+        # まず線形かどうか
         self.linear = False
+        # 時間
         self.delay_ms = 1_000 # 1s後に加熱開始の場合。
         self.time_adjust_ms = 100 # 1s後に加熱開始した場合、経験的にこれくらい遅れが出るため、その補正
-        self.power_W = None
         self.base_width_ms = None
         self.whole_time_ms = None # plotの終わり時間を決める
-        self.laser_diameter_um = None
+        # パワーとかは線形か定常かで分岐
         if self.linear: # 線形加熱の場合
             self.start_power_W = None
             self.goal_power_W = None
             self.step_width_ms = None
             self.linear_width_ms = None
+        else: # 定常加熱の場合
+            self.power_W = None
+        # レーザー径。これはLaser controlとは別画面(だった気がする)
+        self.laser_diameter_um = None
 
-    def set_from_json(self, json):
+    def set_from_json(self, json_path):
+        # TODO
+        pass
+
+    def set_from_dict(self, dict):
         # TODO
         pass
 
@@ -68,7 +78,7 @@ class LaserProfile(Common):
                 time_list.append(time_list[-1]) # クエンチ
                 time_list.append(self.whole_time_ms) # 最後
             else:
-                raise Exception("線形加熱のwidthが長い場合は実装されていません。実装してください。")
+                raise Exception("線形加熱のwidthが長い場合は実装されていません。必要であれば実装してください。")
         # 定常加熱の場合
         else:
             time_list = [

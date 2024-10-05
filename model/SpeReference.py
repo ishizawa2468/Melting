@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 # from https://github.com/sliakat/SpeReadPy/blob/main/read_spe/read_spe.py
-# -*- coding: utf-8 -*-
 """
 Created on Sat Dec  5 23:46:02 2020
 
@@ -35,6 +34,9 @@ from pathlib import Path, PurePath
 from typing import TypeAlias, NewType, Optional, cast
 from enum import Enum, auto
 import numpy as np
+
+from Common import Common # 追記
+import pandas as pd
 
 SettingValueType: TypeAlias = np.uint64 | np.int64 | np.float64 | str
 PixelFormatKeyType: TypeAlias = str | int
@@ -241,7 +243,7 @@ class ExperimentSetting():
         """Unit of setting."""
         return self._setting_unit
 
-class SpeReference():
+class SpeReference(Common):
     """Facilitates reading of data, metadata, and experiment settings
     from spe files.
 
@@ -866,5 +868,22 @@ class SpeReference():
         dom = md.parseString(self.xml_footer)
         return dom.toprettyxml()
 
+# 自分で欲しい形式でデータを返してもらうためのラッパー
+class Spe(SpeReference):
+    def __init__(self, filepath: str):
+        super().__init__(filepath)
 
+    # 指定されたframeのimgデータをpd.DataFrameで返す
+    def get_frame_data_df(self,
+                          rois:Optional[Sequence[int]] = None,
+                          frame:Optional[int] = None) -> pd.DataFrame:
+        # NOTE: frameを指定しないと、shape=(1, 800, 512, 512)のように返ってくる。
+        # なんで4次元？
+        data_list = self.get_data(rois=rois, frames=[frame])[0][0]
+        return pd.DataFrame(data_list)
+
+    # (frame_num, pixel, pixel)の3次元のndarrayを返す
+    def get_all_data_arr(self) -> np.ndarray:
+        data_list = self.get_data()[0]
+        return np.array(data_list)
 

@@ -5,7 +5,6 @@ import os
 import numpy as np
 import pandas as pd
 from tqdm import tqdm
-import time
 
 import h5py
 from pyFAI.azimuthalIntegrator import AzimuthalIntegrator
@@ -16,24 +15,31 @@ from HDF5 import HDF5Reader
 
 class NxsFile(HDF5Reader):
     def __init__(self, nxs_path=None, poni_path=None, mask_path=None):
-        self.filepath = nxs_path
-        print(f"Load Nexus: {self.filepath}")
-        self.path_to_detector = "/entry/instrument/detector"
+        super().__init__(file_path=nxs_path) # HDF5Readerの機能を持つ
+        self.path_to_detector = "/entry/instrument/detector" # hdfとしてのデータまでのpath
+
+        # nxsをもとに実行
         self._read_params()
         self._create_integrator() # AzimuthalIntegratorを作成する
-        # poniとmaskへのpathを設定する
-        self._set_ref_path()
-        # poniの設定
+
+        # 分割数の設定
+        self.npt_rad = None
+        self.npt_azim = None
+
+        # poniとmaskの設定
+        self._set_ref_path() # poniとmaskがあるref_dataへのpathを設定する
+
         if poni_path is None:
             poni_path = self._find_poni()
         self.set_poni(poni_path=poni_path)
-        # maskの設定
+
         if mask_path is None:
             mask_path = self._find_mask()
         self.set_mask(mask_path=mask_path)
 
+
     def _read_params(self):
-        with h5py.File(self.filepath, 'r') as f:
+        with h5py.File(self.file_path, 'r') as f:
             self.exposure_ms = f.get(os.path.join(self.path_to_detector, 'count_time'))[0]
             self.filename = f.get(os.path.join(self.path_to_detector, 'collection/save_file_name'))[0].__str__()[2:-7]
         self.fps = 1_000.0 / self.exposure_ms
@@ -49,7 +55,7 @@ class NxsFile(HDF5Reader):
     """maskファイルの設定"""
     def set_mask(self, *, mask_path=None):
         if mask_path.endswith('.npy'):
-            self.ai.mask = np.load(mask_path) # aiを作成した後でないとエラー
+            self.ai.mask = np.load(mask_path) # AzimuthalIntegratorを作成した後でないとエラー
             print(f"Set mask: {mask_path}")
         else:
             raise Exception(f'Mask path {mask_path} not .npy')
@@ -64,24 +70,24 @@ class NxsFile(HDF5Reader):
             self.ai.load(self.poni_path)
 
     def _read_all_img(self):
-        with h5py.File(self.filepath, 'r') as f:
+        with h5py.File(self.file_path, 'r') as f:
             self.dataset = f.get(os.path.join(self.path_to_detector, 'data'))[:]
             pass
 
-    def get_data(self, rotation=False): # これあとで消す
-        tmp_data = self.dataset[:] # NOTE dioptasのLambdaLoaderの読み込みと反転になっていたので、反転してる
-        self.data = tmp_data[:, ::-1, :] # ここで反転。https://github.com/Dioptas/Dioptas/blob/5dff77dd0c4d3987f24c967a930b46166b069613/dioptas/model/loader/LambdaLoader.py
-
-        self.frame_num = self.data.shape[0]
-        self.x_pixel = self.data.shape[1]
-        self.y_pixel = self.data.shape[2]
-        # 1frame目が飛んでいる時用の処理
-        # 他で適用しても問題ないのでいつもやる
-        if self.frame_num > 1:
-            self.data[0,:,:] = self.data[1,:,:] * 1
-
-        t2 = time.time()
-        print(f"完了 --- かかった時間{round(t2-t1)} s")
+    # def get_data(self, rotation=False): # これあとで消す
+    #     tmp_data = self.dataset[:] # NOTE dioptasのLambdaLoaderの読み込みと反転になっていたので、反転してる
+    #     self.data = tmp_data[:, ::-1, :] # ここで反転。https://github.com/Dioptas/Dioptas/blob/5dff77dd0c4d3987f24c967a930b46166b069613/dioptas/model/loader/LambdaLoader.py
+    #
+    #     self.frame_num = self.data.shape[0]
+    #     self.x_pixel = self.data.shape[1]
+    #     self.y_pixel = self.data.shape[2]
+    #     # 1frame目が飛んでいる時用の処理
+    #     # 他で適用しても問題ないのでいつもやる
+    #     if self.frame_num > 1:
+    #         self.data[0,:,:] = self.data[1,:,:] * 1
+    #
+    #     t2 = time.time()
+    #     print(f"完了 --- かかった時間{round(t2-t1)} s")
 
     def set_cake_data(self, npt_rad=1000, npt_azim=360):
         cake = []
