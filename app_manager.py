@@ -5,6 +5,7 @@ import subprocess
 apps = {
     "HDF viewer": "app/hdf_viewer.py",
     "Setting Editor": "app/setting_editor.py",
+    # "Another app": "path_to_app.py",
 }
 
 st.title("Streamlit App Manager")

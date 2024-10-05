@@ -5,6 +5,7 @@ from termcolor import colored
 
 """
 設定に関するjsonやcsv, pathなどを処理するクラス
+Editorはstreamlitアプリとして実装している
 """
 class Setting(Common):
     """
@@ -20,7 +21,7 @@ class SettingViewer(Setting):
     def __init__(self):
         super().__init__()
 
-    def display_setting_files(self, lists=["setting", "runs", "ref_data"]):
+    def display_setting_files(self, lists=["setting", "runs", "ref_data"]): # 表示するかどうかを選択できるようlistにしている
         """
         settingディレクトリとref_dataディレクトリ内のファイルを階層構造で表示するメソッド。
         """
@@ -46,7 +47,7 @@ class SettingViewer(Setting):
 
             item_path = os.path.join(directory, item)
             if os.path.isdir(item_path):
-                if not ignore(item):
+                if not self.ignore(item):
                     print(f"{'|  ' * level}├── {colored('🗄 ' + item + '/', 'black')}")  # ディレクトリの場合
                 self._display_files_recursively(item_path, level + 1)
             elif item.endswith('.json'):
@@ -57,16 +58,15 @@ class SettingViewer(Setting):
                 print(f"{'|  ' * level}└── {colored('📊 ' + item, 'green')}")
             else:
                 # その他のファイルは通常のアイコンと色をつける
-                if not ignore(item):
+                if not self.ignore(item):
                     print(f"{'|  ' * level}└── {colored('  ' + item, 'light_grey')}")
 
-
-def ignore(item):
-    if item == "__pycache__":
-        return True
-    elif item.endswith(".pyc"):
-        return True
-    elif item == ".DS_Store":
-        return True
-    else:
-        return False
+    def ignore(self, item):
+        if item == "__pycache__":
+            return True
+        elif item.endswith(".pyc"):
+            return True
+        elif item == ".DS_Store":
+            return True
+        else:
+            return False
