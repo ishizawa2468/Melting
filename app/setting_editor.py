@@ -3,6 +3,8 @@ from streamlit_antd_components import tree, TreeItem
 import os
 import pandas as pd
 import json
+import shutil  # バックアップ用
+import tempfile  # 一時ファイル用
 
 # カスタムCSSを使用して全体の幅を広げる
 st.markdown(
@@ -72,8 +74,8 @@ directory_structure = get_directory_structure(root_path)
 # 全体を選択できるようにparamsフォルダ全体をツリーの最初に追加
 directory_structure = [TreeItem(label="params", children=directory_structure, disabled=False)]
 
-# レイアウトを左右に分割
-col1, col2 = st.columns([1, 1])  # 左:右 = 1:1のレイアウト
+# レイアウトを3分割
+col1, col2, col3 = st.columns([1, 1, 1])  # 左:中央:右 = 1:1:1のレイアウト
 
 # 選択されたアイテムを一時的に保持するための変数
 selected_items = []
@@ -111,6 +113,37 @@ def format_poni_content(content):
                 formatted_content += f"{line}\n"
     return formatted_content
 
+# ファイルをトランザクション的に保存する関数
+def transactional_save(original_path, new_content, save_func):
+    backup_path = original_path + ".backup"
+    try:
+        # 元のファイルをバックアップ
+        shutil.copyfile(original_path, backup_path)
+
+        # 一時ファイルを使って保存
+        temp_file = tempfile.NamedTemporaryFile(delete=False)
+        with open(temp_file.name, 'w') as f:
+            save_func(f, new_content)
+
+        # 正常に保存できたら元のファイルを上書き
+        shutil.move(temp_file.name, original_path)
+
+        # バックアップを削除
+        os.remove(backup_path)
+        return True, None
+    except Exception as e:
+        # エラーが発生した場合、元のファイルに戻す
+        if os.path.exists(backup_path):
+            shutil.move(backup_path, original_path)
+        return False, str(e)
+
+# 中央のカラムと右側のカラムの内容を動的に更新するためのセッション状態
+if 'file_content' not in st.session_state:
+    st.session_state['file_content'] = None
+
+if 'file_extension' not in st.session_state:
+    st.session_state['file_extension'] = None
+
 # 右側のカラムに選択されたアイテムを表示
 with col2:
     if selected_items:
@@ -123,12 +156,14 @@ with col2:
         # ファイルかフォルダかを判定
         if os.path.isfile(selected_path):
             file_extension = selected_path.split(".")[-1].lower()
+            st.session_state['file_extension'] = file_extension
 
             if file_extension == "csv":
                 # CSVファイルを読み込んで表示
                 try:
                     df = pd.read_csv(selected_path)
                     st.dataframe(df)
+                    st.session_state['file_content'] = df
                 except Exception as e:
                     st.write(f"CSVファイルの読み込みに失敗しました: {e}")
 
@@ -138,6 +173,7 @@ with col2:
                     with open(selected_path, 'r') as f:
                         data = json.load(f)
                     st.json(data)
+                    st.session_state['file_content'] = data
                 except Exception as e:
                     st.write(f"JSONファイルの読み込みに失敗しました: {e}")
 
@@ -149,8 +185,10 @@ with col2:
                     if file_extension == "poni":
                         formatted_content = format_poni_content(content)
                         st.code(formatted_content, language="plaintext")
+                        st.session_state['file_content'] = formatted_content
                     else:
                         st.code(content, language="plaintext")
+                        st.session_state['file_content'] = content
                 except Exception as e:
                     st.write(f"テキストファイルの読み込みに失敗しました: {e}")
 
@@ -163,3 +201,71 @@ with col2:
             st.write("無効なアイテムが選択されました。")
     else:
         st.write("ファイルが選択されていません。")
+
+# 右側のカラムに編集機能を表示
+with col3:
+    if selected_items and st.session_state['file_content']:
+        selected_item = selected_items[0]
+        selected_path = path_map.get(selected_item, "")
+        file_extension = st.session_state['file_extension']
+
+        if os.path.isfile(selected_path):
+            if file_extension in ["csv", "json", "txt"]:
+                if file_extension == "csv":
+                    df = st.session_state['file_content']
+                    st.write("編集内容:")
+                    edited_df = st.experimental_data_editor(df)
+                    if st.button("保存"):
+                        # トランザクション的に保存
+                        success, error = transactional_save(
+                            selected_path,
+                            edited_df,
+                            lambda f, content: content.to_csv(f, index=False)
+                        )
+                        if success:
+                            # 保存成功後に再読み込みして中央のカラムを更新
+                            df = pd.read_csv(selected_path)
+                            st.session_state['file_content'] = df
+                            st.success("CSVファイルが保存されました。")
+                        else:
+                            st.error(f"保存に失敗しました: {error}")
+
+                elif file_extension == "json":
+                    data = st.session_state['file_content']
+                    st.write("編集内容:")
+                    edited_json = st.text_area("編集内容", json.dumps(data, indent=4), height=400)
+                    if st.button("保存"):
+                        # トランザクション的に保存
+                        success, error = transactional_save(
+                            selected_path,
+                            edited_json,
+                            lambda f, content: json.dump(json.loads(content), f, indent=4)
+                        )
+                        if success:
+                            # 保存成功後に再読み込みして中央のカラムを更新
+                            with open(selected_path, 'r') as f:
+                                data = json.load(f)
+                            st.session_state['file_content'] = data
+                            st.success("JSONファイルが保存されました。")
+                        else:
+                            st.error(f"保存に失敗しました: {error}")
+
+                elif file_extension == "txt":
+                    content = st.session_state['file_content']
+                    st.write("編集内容:")
+                    edited_content = st.text_area("編集内容", content, height=400)
+                    if st.button("保存"):
+                        # トランザクション的に保存
+                        success, error = transactional_save(
+                            selected_path,
+                            edited_content,
+                            lambda f, content: f.write(content)
+                        )
+                        if success:
+                            # 保存成功後に再読み込みして中央のカラムを更新
+                            with open(selected_path, 'r') as f:
+                                content = f.read()
+                            st.session_state['file_content'] = content
+                            st.success("テキストファイルが保存されました。")
+                        else:
+                            st.error(f"保存に失敗しました: {error}")
