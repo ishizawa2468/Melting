@@ -69,12 +69,18 @@ def get_directory_structure(rootdir, parent_path=""):
 # ツリー構造を取得
 directory_structure = get_directory_structure(root_path)
 
+# 全体を選択できるようにparamsフォルダ全体をツリーの最初に追加
+directory_structure = [TreeItem(label="params", children=directory_structure, disabled=False)]
+
 # レイアウトを左右に分割
 col1, col2 = st.columns([1, 1])  # 左:右 = 1:1のレイアウト
 
+# 選択されたアイテムを一時的に保持するための変数
+selected_items = []
+
 # 左側のカラムにツリー構造を表示
 with col1:
-    selected_items = tree(
+    new_selected_items = tree(
         items=directory_structure,
         label="ファイル・フォルダを選択してください",
         description="paramsディレクトリの内容を表示しています",
@@ -85,6 +91,11 @@ with col1:
         show_line=True,
         key="params_tree"
     )
+
+# 選択されたアイテムを1つだけに制限する
+if new_selected_items:
+    # 常に最後に選択されたアイテムのみを保持
+    selected_items = new_selected_items[-1:]  # 最後のアイテムだけを取り出す
 
 # PONIファイルのフォーマット関数
 def format_poni_content(content):
@@ -103,10 +114,11 @@ def format_poni_content(content):
 # 右側のカラムに選択されたアイテムを表示
 with col2:
     if selected_items:
-        selected_item = selected_items[0]  # 最初のアイテムを取得
+        selected_item = selected_items[0]  # 最後のアイテムを取得
         selected_path = path_map.get(selected_item, "パスが見つかりません")  # フルパスを辞書から取得
 
-        st.write(f"選択されたファイルのパス: {selected_path}")
+        st.write("選択されたファイルのパス:")
+        st.write(f"{selected_path}")
 
         # ファイルかフォルダかを判定
         if os.path.isfile(selected_path):
@@ -136,9 +148,9 @@ with col2:
                         content = f.read()
                     if file_extension == "poni":
                         formatted_content = format_poni_content(content)
-                        st.code(formatted_content, language="plaintext")  # 修正箇所
+                        st.code(formatted_content, language="plaintext")
                     else:
-                        st.code(content, language="plaintext")  # 修正箇所
+                        st.code(content, language="plaintext")
                 except Exception as e:
                     st.write(f"テキストファイルの読み込みに失敗しました: {e}")
 
