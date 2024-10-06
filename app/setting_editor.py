@@ -31,22 +31,24 @@ st.markdown(
     # Welcome to Setting Editor!
     """
 )
+# Navigation
 col_Aim, col_Note = st.columns([1, 1])  # 左:右 = 1:1のレイアウト
 with col_Aim:
     st.markdown(
         """
-        ### 目的
+        ### 【目的】
         - 設定ファイルを閲覧しやすくする
-        - プログラムで参照されるjson, csv, txtをブラウザGUIで編集できるようにする。
+        - プログラムで参照される ***.json, .csv, .txt*** をこの1つのGUIで編集できるようにする。
+            - ついでにponiなどのtxtとして開けるものの中身も見られます。
         """
     )
 with col_Note:
     st.markdown(
         """
-        ### NOTE
+        ### 【NOTE】
         - 複数選んでも、基本的に最後に選択したものが表示され、編集できます。
-        - ファイルは基本的に1つだけ選択した状態で編集することを推奨します。
-            - たくさん選ぶと、バグで目的のファイルが表示されないことがあります。
+        - ファイルは基本的に**目的の1つだけを選択**した状態で編集することを推奨します。
+            - たくさん選ぶと、バグで意図したファイルが表示されないことがあります。
         """
     )
 
@@ -90,9 +92,9 @@ def get_directory_structure(rootdir, parent_path=""):
                     else:
                         # ファイルの場合、そのまま追加
                         sub_items.append(TreeItem(entry.name, disabled=False))
-        except PermissionError:
+        except PermissionError as e:
             # アクセス拒否のフォルダがあった場合のエラーハンドリング
-            pass
+            print(e)
         return sub_items
 
     # ルートディレクトリのツリー構造を取得
