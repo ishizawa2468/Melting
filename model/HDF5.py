@@ -18,7 +18,7 @@ class HDF5(Common):
             )
 
 class HDF5Writer(HDF5):
-    def __init__(self, *, file_path):
+    def __init__(self, file_path):
         super().__init__(file_path)
         if not os.path.exists(file_path):
             self._create_file()

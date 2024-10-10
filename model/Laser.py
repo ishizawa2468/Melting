@@ -1,12 +1,13 @@
 """
 段階的なレーザー加熱をするときの，レーザーエネルギー変化をプロットするmodule
 """
-
-from Common import Common
+import json
+import os
 import numpy as np
+from Runs import Run
 
 
-class LaserProfile(Common):
+class LaserProfile(Run):
     def __init__(self):
         super().__init__() # ログ用
         """
@@ -30,9 +31,17 @@ class LaserProfile(Common):
         # レーザー径。これはLaser controlとは別画面(だった気がする)
         self.laser_diameter_um = None
 
-    def set_from_json(self, json_path):
+    def set_from_excel(self):
+        # excelから読み込む
+        path_to_excel = os.path.join(self.path_to_run_params, "laser_params.xlsx")
+
+    def set_from_json(self):
         # TODO
-        pass
+        # current_run.txtに書いてあるrunのjsonを使ってパラメータを設定する
+        run_name = self.get_run_name()
+        json_path = os.path.join(self.path_to_run_params, "laser", run_name+".json")
+        with open(json_path, "r") as f:
+            json_data = json.load(f)
 
     def set_from_dict(self, dict):
         # TODO

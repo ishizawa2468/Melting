@@ -9,6 +9,7 @@ __pycache__/
 *.pyc
 
 # others
+params/runs/~$laser_params.xlsx
 .DS_store
 .idea/*
 .ipynb_checkpoints/
