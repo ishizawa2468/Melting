@@ -1,20 +1,21 @@
-
-from Common import Common
 import os
 import h5py
 import numpy as np
 import pandas as pd
+from Common import Common
+from filelock import FileLock
 
 class HDF5(Common):
-    def __init__(self, file_path):
-        super().__init__() # ログ用
-        hdf_type = ['.hdf5', '.hdf', '.h5', '.nxs']
-        for type in hdf_type: # ↑のリストにあれば設定する
-            if file_path.endswith(type):
-                self.file_path = file_path
-        # ↑で設定されなければエラーを出す
-        raise ValueError(f"ファイルパスが無効です。対応するHDFファイルでない可能性があります。\n\t有効なもの: {hdf_type}")
+    SUPPORTED_FILE_TYPES = ['.hdf5', '.hdf', '.h5', '.nxs'] # 有効な拡張子を示すクラス変数
 
+    def __init__(self, file_path):
+        super().__init__()  # ログ用
+        if any(file_path.endswith(ext) for ext in self.SUPPORTED_FILE_TYPES):
+            self.file_path = file_path
+        else:
+            raise ValueError(
+                f"ファイルパスが無効です。対応するHDFファイルでない可能性があります。\n\t有効なもの: {self.SUPPORTED_FILE_TYPES}"
+            )
 
 class HDF5Writer(HDF5):
     def __init__(self, *, file_path):
@@ -22,50 +23,65 @@ class HDF5Writer(HDF5):
         if not os.path.exists(file_path):
             self._create_file()
         else:
-            print("HDF5ファイルが見つかりました: " + self.file_path)
+            print(f"HDF5ファイルが見つかりました: {self.file_path}")
 
     def _create_file(self):
-        with h5py.File(self.file_path, 'w') as f:
-            f.create_group('entry')
-        print("HDF5ファイルが作成されました: " + self.file_path)
+        with FileLock(f"{self.file_path}.lock"):
+            with h5py.File(self.file_path, 'w') as f:
+                f.create_group('entry')
+        print(f"HDF5ファイルが作成されました: {self.file_path}")
 
-    def write(self,
-              compression=None, overwrite=False,
-              *, data_path, data):
-        mode = "a"
+    def write(self, *, data_path, data, compression=None, overwrite=False):
+        with FileLock(f"{self.file_path}.lock"):
+            if overwrite:
+                self._delete_if_exists(data_path)
+            else:
+                if self._data_exists(data_path):
+                    print(f"{data_path}にはすでにデータが存在します。上書きしたい場合は overwriteオプションをTrueにしてください。")
+                    return
 
-        if overwrite: # 上書きしたい場合は既存のデータを消してから
-            with h5py.File(self.file_path, mode) as f:
+            self._write_data(data_path, data, compression)
+            print(f"Written successfully to '{data_path}' in {self.file_path}")
+
+    def _delete_if_exists(self, data_path):
+        with h5py.File(self.file_path, 'a') as f:
+            if data_path in f:
+                del f[data_path]
+
+    def _data_exists(self, data_path):
+        with h5py.File(self.file_path, 'r') as f:
+            return data_path in f
+
+    def _write_data(self, data_path, data, compression):
+        if isinstance(data, (int, float, str, np.ndarray)):
+            with h5py.File(self.file_path, 'a') as f:
+                f.create_dataset(data_path, data=data, compression=compression)
+        elif isinstance(data, pd.DataFrame):
+            data.to_hdf(self.file_path, key=data_path, mode='a')
+        else:
+            raise TypeError(
+                f"データの種類: {type(data)} は書き込めません。\n可能なもの: int, float, str, np.ndarray, pd.DataFrame"
+            )
+
+    def delete(self, data_path):
+        with FileLock(f"{self.file_path}.lock"):
+            with h5py.File(self.file_path, 'a') as f:
                 if data_path in f:
                     del f[data_path]
-        else:
-            with h5py.File(self.file_path, mode) as f:
-                if data_path in f:
-                    raise Exception(f"{data_path}にはすでにデータが存在します。上書きしたい場合は overwriteオプションをTrueにしてください。")
-
-        # オブジェクトの種類によって分岐
-        if isinstance(data, (int, float, str, np.ndarray)): # h5pyでそのまま書き込めるものの場合
-            with h5py.File(self.file_path, mode) as f:
-                f.create_dataset(data_path, data, compression=compression)
-        elif isinstance(data, pd.DataFrame):
-            # pandasのdfはそれ自体がhdf書き込みメソッドを持つ。indexも保存される。
-            data.to_hdf(self.file_path, key=data_path, mode=mode) # 圧縮は指定してない。出来はするらしい: https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_hdf.html
-        else:
-            # NOTE pickleにすれば保存可能らしいが、hdf5には配列データ or スカラ値のみ保存する方針
-            # dictはjsonなど、適切なものを使ったほうがいい気がする
-            raise TypeError(f"データの種類: {type(data)} は書き込めません。\n可能なもの: int, float, str, np.ndarray, pd.DataFrame")
-        print(f"Written successfully to '{data_path}' in {self.file_path}.")
-
+                    print(f"{data_path} を削除しました。")
+                else:
+                    raise KeyError(f"{data_path} が見つかりません。")
 
 class HDF5Reader(HDF5):
-    def __init__(self, *, file_path):
-        super().__init__(file_path)
-
-    def get_data(self, data_path):
-        # TODO 部分読み込みに対応
+    def read(self, data_path):
         with h5py.File(self.file_path, 'r') as f:
-            # TODO pandasのDataFrameかどうかを判別するメソッド: https://chatgpt.com/c/66ff7c46-894c-8009-bd68-ff1330439ed9
             if data_path in f:
                 return f[data_path][:]
             else:
-                raise KeyError(f"'{data_path}' not found in {self.file_path}.")
+                raise KeyError(f"{data_path} が見つかりません。")
+
+    def list_contents(self):
+        with h5py.File(self.file_path, 'r') as f:
+            def print_structure(name, obj):
+                print(name)
+            f.visititems(print_structure)
