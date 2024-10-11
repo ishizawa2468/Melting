@@ -45,7 +45,7 @@ with col_Aim:
 with col_Note:
     st.markdown(
         """
-        ### 【NOTE】
+        ### ⚠️ NOTE
         - 複数選んでも、基本的に最後に選択したものが表示され、編集できます。
         - ファイルは基本的に**目的の1つだけを選択**した状態で編集することを推奨します。
             - たくさん選ぶと、バグで意図したファイルが表示されないことがあります。
@@ -117,7 +117,7 @@ selected_items = []
 with col1:
     st.markdown( # TODO せっかくmarkdownで書くのでかっこよくする
         """
-        ### 【設定ファイルツリー】
+        ### 🌲 設定ファイルツリー
         """
     )
     new_selected_items = tree(
@@ -197,7 +197,7 @@ if 'file_extension' not in st.session_state:
 with col2:
     st.markdown(
         """
-        ### 【ファイル表示】
+        ### 📂 ファイル表示
         """
     )
     if selected_items:
@@ -257,7 +257,7 @@ with col2:
 with col3:
     st.markdown(
         """
-        ### 【編集】
+        ### ✍️ 編集
         """
     )
     if selected_items and st.session_state['file_content'] is not None:
