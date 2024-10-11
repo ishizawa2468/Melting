@@ -23,8 +23,8 @@ class NxsFile(HDF5Reader):
         self._create_integrator() # AzimuthalIntegratorを作成する
 
         # 分割数の設定
-        self.npt_rad = None
-        self.npt_azim = None
+        self.npt_rad = 5_000
+        self.npt_azim = 5_000
 
         # poniとmaskの設定
         self._set_ref_path() # poniとmaskがあるref_dataへのpathを設定する
@@ -50,7 +50,13 @@ class NxsFile(HDF5Reader):
 
     def _set_ref_path(self):
         setting = Setting()
+        self.ref_path = setting.PATH_TO_REF_DATA
 
+    def _find_poni(self):
+        pass
+
+    def _find_mask(self):
+        return os.path.join(self.ref_path, 'lambda_mask.npy')
 
     """maskファイルの設定"""
     def set_mask(self, *, mask_path=None):
@@ -73,23 +79,19 @@ class NxsFile(HDF5Reader):
         with h5py.File(self.file_path, 'r') as f:
             self.dataset = f.get(os.path.join(self.path_to_detector, 'data'))[:]
             pass
-
-    # def get_data(self, rotation=False): # これあとで消す
-    #     tmp_data = self.dataset[:] # NOTE dioptasのLambdaLoaderの読み込みと反転になっていたので、反転してる
-    #     self.data = tmp_data[:, ::-1, :] # ここで反転。https://github.com/Dioptas/Dioptas/blob/5dff77dd0c4d3987f24c967a930b46166b069613/dioptas/model/loader/LambdaLoader.py
-    #
-    #     self.frame_num = self.data.shape[0]
-    #     self.x_pixel = self.data.shape[1]
-    #     self.y_pixel = self.data.shape[2]
     #     # 1frame目が飛んでいる時用の処理
     #     # 他で適用しても問題ないのでいつもやる
     #     if self.frame_num > 1:
     #         self.data[0,:,:] = self.data[1,:,:] * 1
-    #
-    #     t2 = time.time()
-    #     print(f"完了 --- かかった時間{round(t2-t1)} s")
 
-    def set_cake_data(self, npt_rad=1000, npt_azim=360):
+    #     self.frame_num = self.data.shape[0]
+    #     self.x_pixel = self.data.shape[1]
+    #     self.y_pixel = self.data.shape[2]
+
+    #     tmp_data = self.dataset[:] # NOTE dioptasのLambdaLoaderの読み込みと反転になっていたので、反転してる
+    #     self.data = tmp_data[:, ::-1, :] # ここで反転。https://github.com/Dioptas/Dioptas/blob/5dff77dd0c4d3987f24c967a930b46166b069613/dioptas/model/loader/LambdaLoader.py
+
+    def set_cake_data(self, npt_rad, npt_azim):
         cake = []
 
         for i in tqdm(range(self.frame_num)):
@@ -104,7 +106,7 @@ class NxsFile(HDF5Reader):
         self.azi = azi
         del cake
 
-    def set_1d_pattern_data(self, npt_rad=1000):
+    def set_1d_pattern_data(self, npt_rad):
         I = []
         for i in tqdm(range(self.frame_num)):
             tth, I_1d = self.ai.integrate1d(self.data[i,:,:],

@@ -38,7 +38,7 @@ class LaserProfile(Run):
         path_to_excel = os.path.join(self.PATH_TO_RUN_PARAMS, "laser_params.xlsx")
         # ファイルを読み込んでシートをオブジェクト化
         workbook = openpyxl.load_workbook(path_to_excel)
-        sheet = workbook[workbook.sheetnames[0]]
+        sheet = workbook['laser_params']
         # run_nameに一致する行を見つける
         run_row = None
         for row in range(2, sheet.max_row + 1):
