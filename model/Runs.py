@@ -6,8 +6,8 @@ from Storage import Storage
 class Run(Setting):
     def __init__(self):
         super().__init__()
-        self.path_to_current_run = os.path.join(self.path_to_run_params, "current_run.txt")
-        self.path_to_record = os.path.join(self.path_to_run_params, 'record')
+        self.path_to_current_run = os.path.join(self.PATH_TO_RUN_PARAMS, "current_run.txt")
+        self.path_to_record = os.path.join(self.PATH_TO_RUN_PARAMS, 'record')
         self.storage = Storage()
         ## self.path_to_runs_list = os.path.join(self.path_to_run_params, "run_list.csv")
 

@@ -11,11 +11,12 @@ class Setting(Common):
     """
     各種settingオブジェクトの操作口
     """
+    PATH_TO_SETTING = "../../params/setting"
+    PATH_TO_REF_DATA = "../../params/ref_data"
+    PATH_TO_RUN_PARAMS = "../../params/runs"
+
     def __init__(self):
         super().__init__()
-        self.path_to_setting = "../../params/setting"
-        self.path_to_ref_data = "../../params/ref_data"
-        self.path_to_run_params = "../../params/runs"
 
 class SettingViewer(Setting):
     def __init__(self):
@@ -28,13 +29,13 @@ class SettingViewer(Setting):
         print("\n-- 設定ファイル表示 --")
         if "setting" in lists:
             print("settingディレクトリ内のファイル:")
-            self._display_files_recursively(self.path_to_setting)
+            self._display_files_recursively(self.PATH_TO_SETTING)
         if "runs" in lists:
             print("\nrunsフォルダ内のファイル:")
-            self._display_files_recursively(self.path_to_run_params)
+            self._display_files_recursively(self.PATH_TO_RUN_PARAMS)
         if "ref_data" in lists:
             print("\nref_dataディレクトリ内のファイル:")
-            self._display_files_recursively(self.path_to_ref_data)
+            self._display_files_recursively(self.PATH_TO_REF_DATA)
 
     def _display_files_recursively(self, directory, level=0):
         """

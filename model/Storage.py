@@ -5,7 +5,7 @@ from Setting import Setting
 class Storage(Setting):
     def __init__(self):
         super().__init__()
-        self.path_to_storage_json = os.path.join(self.path_to_setting, "storage_setting.json")
+        self.path_to_storage_json = os.path.join(self.PATH_TO_SETTING, "storage_setting.json")
         self.set_storage_path()
 
     """jsonからstorageへのpathを読み込んで設定する"""

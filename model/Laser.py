@@ -33,13 +33,13 @@ class LaserProfile(Run):
 
     def set_from_excel(self):
         # excelから読み込む
-        path_to_excel = os.path.join(self.path_to_run_params, "laser_params.xlsx")
+        path_to_excel = os.path.join(self.PATH_TO_RUN_PARAMS, "laser_params.xlsx")
 
     def set_from_json(self):
         # TODO
         # current_run.txtに書いてあるrunのjsonを使ってパラメータを設定する
         run_name = self.get_run_name()
-        json_path = os.path.join(self.path_to_run_params, "laser", run_name+".json")
+        json_path = os.path.join(self.PATH_TO_RUN_PARAMS, "laser", run_name + ".json")
         with open(json_path, "r") as f:
             json_data = json.load(f)
 
