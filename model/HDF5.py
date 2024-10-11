@@ -73,15 +73,25 @@ class HDF5Writer(HDF5):
                     raise KeyError(f"{data_path} が見つかりません。")
 
 class HDF5Reader(HDF5):
-    def read(self, data_path):
+    def __init__(self, file_path):
+        super().__init__(file_path)
+        print(f"HDF5ファイルが見つかりました: {self.file_path}")
+
+    def read_data(self, data_path):
         with h5py.File(self.file_path, 'r') as f:
             if data_path in f:
                 return f[data_path][:]
             else:
                 raise KeyError(f"{data_path} が見つかりません。")
 
-    def list_contents(self):
+    def print_contents(self):
         with h5py.File(self.file_path, 'r') as f:
             def print_structure(name, obj):
-                print(name)
+                if isinstance(obj, h5py.Dataset):
+                    # データセットの場合、shapeとdtypeを表示
+                    print(f"\t -> Dataset: {name}, Shape: {obj.shape}, Type: {obj.dtype}")
+                elif isinstance(obj, h5py.Group):
+                    # グループの場合、グループ名のみを表示
+                    print(f"Group: {name}")
+            # HDF5ファイルの中身を再帰的に探索
             f.visititems(print_structure)

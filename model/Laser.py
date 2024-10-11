@@ -2,6 +2,7 @@
 段階的なレーザー加熱をするときの，レーザーエネルギー変化をプロットするmodule
 """
 import json
+import openpyxl
 import os
 import numpy as np
 from Runs import Run
@@ -10,6 +11,7 @@ from Runs import Run
 class LaserProfile(Run):
     def __init__(self):
         super().__init__() # ログ用
+        self.run_name = self.get_run_name() # current_run.txtからrun名を取得
         """
         (Laser linear controlの画面を参照している)
         """
@@ -32,14 +34,44 @@ class LaserProfile(Run):
         self.laser_diameter_um = None
 
     def set_from_excel(self):
-        # excelから読み込む
+        # Excelブックの場所
         path_to_excel = os.path.join(self.PATH_TO_RUN_PARAMS, "laser_params.xlsx")
+        # ファイルを読み込んでシートをオブジェクト化
+        workbook = openpyxl.load_workbook(path_to_excel)
+        sheet = workbook[workbook.sheetnames[0]]
+        # run_nameに一致する行を見つける
+        run_row = None
+        for row in range(2, sheet.max_row + 1):
+            if sheet[f'C{row}'].value == self.run_name:
+                run_row = row
+                break
+        # 見つからなかったらエラーを出す
+        if run_row is None:
+            raise ValueError(f"current_run.txtの {self.run_name} がlaser_params.xlsxのC列で見つかりませんでした。")
+        # 見つかったらパラメータを読み込む
+        # パラメータを読み込む
+        self.laser_diameter_um = sheet[f"D{run_row}"].value  # D列にレーザー径の値
+        self.linear = sheet[f"E{run_row}"].value  # E列に線形加熱かどうかの情報
+        self.delay_ms = sheet[f"F{run_row}"].value  # F列にdelay_msの値
+        self.time_adjust_ms = sheet[f"G{run_row}"].value  # G列にtime_adjust_msの値
+        self.base_width_ms = sheet[f"H{run_row}"].value  # H列にbase_width_msの値
+        self.whole_time_ms = sheet[f"I{run_row}"].value  # I列にwhole_time_msの値
+
+        # 線形か定常かによってパラメータを分けて読み込む
+        if self.linear:
+            self.start_power_W = sheet[f"J{run_row}"].value  # J列にstart_power_Wの値
+            self.goal_power_W = sheet[f"K{run_row}"].value  # K列にgoal_power_Wの値
+            self.step_width_ms = sheet[f"L{run_row}"].value  # L列にstep_width_msの値
+            self.linear_width_ms = sheet[f"M{run_row}"].value  # M列にlinear_width_msの値
+        else:
+            self.power_W = sheet[f"N{run_row}"].value  # N列にpower_Wの値
+
+        print(f"Excelからパラメータを設定しました: {self.run_name}")
 
     def set_from_json(self):
         # TODO
         # current_run.txtに書いてあるrunのjsonを使ってパラメータを設定する
-        run_name = self.get_run_name()
-        json_path = os.path.join(self.PATH_TO_RUN_PARAMS, "laser", run_name + ".json")
+        json_path = os.path.join(self.PATH_TO_RUN_PARAMS, "laser", self.run_name + ".json")
         with open(json_path, "r") as f:
             json_data = json.load(f)
 
