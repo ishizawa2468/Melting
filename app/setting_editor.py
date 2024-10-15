@@ -3,6 +3,7 @@ from streamlit_antd_components import tree, TreeItem
 import os
 import pandas as pd
 import json
+import openpyxl
 import shutil  # バックアップ用
 import tempfile  # 一時ファイル用
 
@@ -243,6 +244,16 @@ with col2:
                 except Exception as e:
                     st.write(f"テキストファイルの読み込みに失敗しました: {e}")
 
+            elif file_extension == "xlsx":
+                try:
+                    workbook = openpyxl.load_workbook(selected_path)
+                    sheet = workbook.active
+                    data = pd.DataFrame(sheet.values)  # Pandas DataFrameに変換
+                    st.dataframe(data)
+                    st.session_state['file_content'] = data
+                except Exception as e:
+                    st.write(f"テキストファイルの読み込みに失敗しました: {e}")
+
             else:
                 st.write("対応していないファイル形式です。")
 
@@ -269,7 +280,6 @@ with col3:
             if file_extension in ["csv", "json", "txt"]:
                 if file_extension == "csv":
                     df = st.session_state['file_content']
-                    st.write("編集:")
                     edited_df = st.data_editor(df)  # experimental_data_editor から data_editor に変更
                     if st.button("保存"):
                         # トランザクション的に保存
@@ -288,7 +298,6 @@ with col3:
 
                 elif file_extension == "json":
                     data = st.session_state['file_content']
-                    st.write("編集:")
                     edited_json = st.text_area("↓書き換えて【保存】ボタンを押す", json.dumps(data, indent=4), height=300)
                     if st.button("保存"):
                         # トランザクション的に保存
@@ -308,7 +317,6 @@ with col3:
 
                 elif file_extension == "txt":
                     content = st.session_state['file_content']
-                    st.write("編集:")
                     edited_content = st.text_area("↓書き換えて【保存】ボタンを押す", content, height=200)
                     if st.button("保存"):
                         # トランザクション的に保存

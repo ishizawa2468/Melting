@@ -1,3 +1,4 @@
+import json
 
 from Common import Common
 import os
@@ -17,6 +18,12 @@ class Setting(Common):
 
     def __init__(self):
         super().__init__()
+
+    def get_bl10xu_setting(self):
+        to_bl10xu_setting = os.path.join(self.PATH_TO_SETTING, "bl10xu_setting.json")
+        with open(to_bl10xu_setting, "r") as f:
+            data = json.load(f)
+        return data
 
 class SettingViewer(Setting):
     def __init__(self):
