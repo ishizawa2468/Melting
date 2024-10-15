@@ -12,10 +12,20 @@ class HDF5(Common):
         super().__init__()  # ログ用
         if any(file_path.endswith(ext) for ext in self.SUPPORTED_FILE_TYPES):
             self.file_path = file_path
+            with h5py.File(self.file_path, 'r') as f:
+                self.path_list = self._get_all_dataset_paths(f)
         else:
             raise ValueError(
                 f"ファイルパスが無効です。対応するHDFファイルでない可能性があります。\n\t有効なもの: {self.SUPPORTED_FILE_TYPES}"
             )
+
+    def _get_all_dataset_paths(self, file):
+        dataset_paths = []
+        def collect_datasets(name, obj):
+            if isinstance(obj, h5py.Dataset):
+                dataset_paths.append(name)
+        file.visititems(collect_datasets)
+        return dataset_paths
 
 class HDF5Writer(HDF5):
     def __init__(self, file_path):
@@ -26,13 +36,13 @@ class HDF5Writer(HDF5):
             print(f"HDF5ファイルが見つかりました: {self.file_path}")
 
     def _create_file(self):
-        with FileLock(f"{self.file_path}.lock"):
+        with FileLock(f"{self.file_path}.lock", timeout=10):
             with h5py.File(self.file_path, 'w') as f:
                 f.create_group('entry')
         print(f"HDF5ファイルが作成されました: {self.file_path}")
 
     def write(self, *, data_path, data, compression=None, overwrite=False):
-        with FileLock(f"{self.file_path}.lock"):
+        with FileLock(f"{self.file_path}.lock", timeout=10):
             if overwrite:
                 self._delete_if_exists(data_path)
             else:
@@ -67,7 +77,7 @@ class HDF5Writer(HDF5):
             )
 
     def delete(self, data_path):
-        with FileLock(f"{self.file_path}.lock"):
+        with FileLock(f"{self.file_path}.lock", timeout=10):
             with h5py.File(self.file_path, 'a') as f:
                 if data_path in f:
                     del f[data_path]
@@ -80,19 +90,66 @@ class HDF5Reader(HDF5):
         super().__init__(file_path)
         print(f"HDF5ファイルが見つかりました: {self.file_path}")
 
-    def read_data(self, data_path):
-        with h5py.File(self.file_path, 'r') as f:
-            if data_path in f:
-                return f[data_path][:]
-            else:
-                raise KeyError(f"{data_path} が見つかりません。")
+    def find_by(self, query, shape: list = None):
+        with h5py.File(self.file_path, 'r') as f_read:
+            self.path_list = self._get_all_dataset_paths(f_read)  # 最新のデータパスリストを取得する
+            to_data = self.search_data_path(query=query)
 
-    def print_contents(self):
+            if type(to_data) is str:
+                return self.return_data(data_path=to_data, shape=shape)
+            elif type(to_data) is list:
+                raise Exception("複数のlayer pathが見つかりました。一括で返して欲しい場合は実装してください。")
+            else:
+                raise Exception("layer pathが見つかりませんでした。")
+
+    def search_data_path(self, query: str):
+        result_list = []
+
+        print(f"「{query}」で検索します。")
+        for path in self.path_list:
+            if query in path:
+                if path.startswith('/'): # 最初のスラッシュを削除する
+                    path = path[1:]
+                result_list.append(path)
+
+        if len(result_list) >= 2: # 2個以上見つかった場合
+            print(f"\t-> {len(result_list)} 個のpathが見つかりました。リストで返しました。\n")
+            for i, path in enumerate(result_list):
+                print(f"{i: >2}: {path}")
+            return result_list
+        elif len(result_list) == 1: # 1個だけに絞られた場合
+            result = result_list[0]
+            print(f"\t-> {result} を返しました。")
+            return result
+        else: # 0個の場合
+            print(f"\t-> 「{query}」を含むpathは見つかりませんでした。")
+            return None
+
+    def return_data(self, data_path: str, shape: list = None):
+        with h5py.File(self.file_path, 'r') as f:
+            dataset = f[data_path]
+            if dataset.shape == ():  # スカラー(単一値)の場合
+                value = dataset[()]  # スカラーの場合の読み取り
+                try:
+                    # 文字列への変換を試みる
+                    value = value.decode('utf-8')
+                except:
+                    # できなかったら処理をそのまま流す
+                    pass
+            else:
+                if shape is None:  # スライス指定がない場合
+                    value = f.get(data_path)[:]
+                else:  # スライス指定がある場合
+                    value = f.get(data_path)[tuple(shape)]  # 部分的に返す
+        return value
+
+    def print_contents(self, preview_elements=5):
         with h5py.File(self.file_path, 'r') as f:
             def print_structure(name, obj):
                 if isinstance(obj, h5py.Dataset):
                     # データセットの場合、shapeとdtypeを表示
-                    print(f"\t -> Dataset: {name}, Shape: {obj.shape}, Type: {obj.dtype}")
+                    preview = obj[:preview_elements] if obj.size >= preview_elements else obj[:]
+                    print(f"\t -> Dataset: {name}, Shape: {obj.shape}, Type: {obj.dtype}, Preview: {preview}")
                 elif isinstance(obj, h5py.Group):
                     # グループの場合、グループ名のみを表示
                     print(f"Group: {name}")
