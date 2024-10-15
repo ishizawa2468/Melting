@@ -37,11 +37,11 @@ class HDF5Writer(HDF5):
                 self._delete_if_exists(data_path)
             else:
                 if self._data_exists(data_path):
-                    print(f"{data_path}にはすでにデータが存在します。上書きしたい場合は overwriteオプションをTrueにしてください。")
+                    print(f"{data_path}にはすでにデータが存在します。上書きしたい場合は overwrite オプションをTrueにしてください。")
                     return
 
             self._write_data(data_path, data, compression)
-            print(f"Written successfully to '{data_path}' in {self.file_path}")
+            print(f"書き込みに成功しました: '{data_path}' in {self.file_path}")
 
     def _delete_if_exists(self, data_path):
         with h5py.File(self.file_path, 'a') as f:
@@ -53,6 +53,9 @@ class HDF5Writer(HDF5):
             return data_path in f
 
     def _write_data(self, data_path, data, compression):
+        # 単一のnumpyのデータの扱いがめんどくさいので、一括で浮動小数点に変換する。
+        if isinstance(data, (np.integer, np.floating)):
+            data = float(data)
         if isinstance(data, (int, float, str, np.ndarray)):
             with h5py.File(self.file_path, 'a') as f:
                 f.create_dataset(data_path, data=data, compression=compression)
@@ -60,7 +63,7 @@ class HDF5Writer(HDF5):
             data.to_hdf(self.file_path, key=data_path, mode='a')
         else:
             raise TypeError(
-                f"データの種類: {type(data)} は書き込めません。\n可能なもの: int, float, str, np.ndarray, pd.DataFrame"
+                f"データの種類: {type(data)} は書き込めません。\n可能なもの: int, float, str, numpyの整数・小数系, np.ndarray, pd.DataFrame"
             )
 
     def delete(self, data_path):
