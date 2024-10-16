@@ -94,6 +94,8 @@ if 'file_path' in st.session_state and os.path.isfile(st.session_state.file_path
                 selected_item = selected_items  # 選択されたアイテム（データセットやグループ）
 
                 # デバッグ用に表示して確認
+                st.divider()
+                st.write("↓デバッグ用表示")
                 st.write(f"Selected item: {selected_item}")
                 st.write(f"Available keys in path_map: {list(path_map.keys())}")
 
@@ -113,7 +115,7 @@ if 'file_path' in st.session_state and os.path.isfile(st.session_state.file_path
 
                     if isinstance(data, np.ndarray):
                         if data.ndim == 0:
-                            st.write(data)
+                            st.write(f"{data}")
                         elif data.ndim == 1:
                             fig, ax = plt.subplots()
                             ax.plot(data)

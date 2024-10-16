@@ -19,11 +19,20 @@ class Setting(Common):
     def __init__(self):
         super().__init__()
 
-    def get_bl10xu_setting(self):
+    def _set_bl10xu_setting(self):
         to_bl10xu_setting = os.path.join(self.PATH_TO_SETTING, "bl10xu_setting.json")
         with open(to_bl10xu_setting, "r") as f:
             data = json.load(f)
         return data
+
+    def get_pixel_to_um(self):
+        setting = self._set_bl10xu_setting()
+        return setting["pixel_to_um"]
+
+    def get_x_ray_width(self):
+        # X線の長い方の長さ(Kawaguchi-Imada et al., 2024)
+        setting = self._set_bl10xu_setting()
+        return setting["x_ray_width"]
 
 class SettingViewer(Setting):
     def __init__(self):

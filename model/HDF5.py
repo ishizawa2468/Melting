@@ -144,7 +144,8 @@ class HDF5Reader(HDF5):
         return value
 
     def print_contents(self, preview_elements=2):
-        print(f"データのPreviewは、多い場合は{preview_elements+1}まで")
+        print(f"  -- {self.file_path} の内容を表示します --")
+        print(f"(データのPreviewは{preview_elements+1}つまで)")
         with h5py.File(self.file_path, 'r') as f:
             def print_structure(name, obj):
                 if isinstance(obj, h5py.Dataset):
