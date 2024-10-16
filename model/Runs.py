@@ -57,8 +57,70 @@ class Run(Setting):
         return path.replace(data_root + "/", "")
 
 
+class RunWriter(Run):
+    def __init__(self):
+        super().__init__()
+
+    def get_run_name(self, run_path: str) -> str:
+        return run_path.split('/')[-2] + "_" + run_path.split('/')[-1]
+
+    def update_current_run(self, run_name: str):
+        # 一応変更前を告知する
+        with open(self.path_to_current_run, 'r') as f:
+            content = f.read()
+            print("前に設定されていたrun: " + content)
+        # 古いのを消して、新しいものを記入する
+        with open(self.path_to_current_run, 'w') as f:
+            f.write(run_name)
+        # 新しいのを表示
+        with open(self.path_to_current_run, 'r') as f:
+            content = f.read()
+            print("設定されたrun: " + content)
+
+    def save_record(self, record: {}):
+        path = os.path.join(self.path_to_record, f"{self.cell_name}_{self.run_name}.json")
+        with open(path, 'w') as f:
+            json.dump(record, f, ensure_ascii=False)
+        print(f"Saved at {path}")
+
+class RunReader(Run):
+    def __init__(self):
+        super().__init__()
+        self._set_run()
+        self._read_current_record()
+        self._set_abs_path()
+
+    """current_run.txtから現在のrunを取得する"""
+    def _set_run(self):
+        with open(self.path_to_current_run, 'r') as f:
+            run = f.read()
+        self.current_run = run
+
+    """current_runのjsonを読み込む"""
+    def _read_current_record(self) -> dict:
+        path = os.path.join(self.path_to_record, f"{self.current_run}.json")
+        with open(path, 'r') as f:
+            record = json.load(f)
+        self.record = record
+
+    """recordを更新する"""
+    def update_record(self, *, key: str, value):
+        path = os.path.join(self.path_to_record, f"{self.current_run}.json")
+        with open(path, 'r') as f: # 現在の内容を読み込む
+            record = json.load(f)
+        record[key] = value # 追加
+        with open(path, 'w') as f: # 追加したものを書き込み
+            json.dump(record, f, ensure_ascii=False)
+            print(f"{path} の {key} に値が追加されました。")
+
+    """外部ストレージからのpathを設定"""
+    def _set_abs_path(self):
+        self.abs_path = os.path.join(self.storage.path_to_data_root, self.record['rel_path'])
+
+
 """
 runの設定のコントローラー
+あまり使わない
 """
 class RunsController(Run):
     def __init__(self):
@@ -132,53 +194,3 @@ class RunsController(Run):
     def _display_folders(self, target_list: list):
         for i, item in enumerate(target_list):
             print(f"  {i+1: >2}: {item}")
-
-class RunWriter(Run):
-    def __init__(self):
-        super().__init__()
-
-    def get_run_name(self, run_path: str) -> str:
-        return run_path.split('/')[-2] + "_" + run_path.split('/')[-1]
-
-    def update_current_run(self, run_name: str):
-        # 一応変更前を告知する
-        with open(self.path_to_current_run, 'r') as f:
-            content = f.read()
-            print("前に設定されていたrun: " + content)
-        # 古いのを消して、新しいものを記入する
-        with open(self.path_to_current_run, 'w') as f:
-            f.write(run_name)
-        # 新しいのを表示
-        with open(self.path_to_current_run, 'r') as f:
-            content = f.read()
-            print("設定されたrun: " + content)
-
-    def save_record(self, record: {}):
-        path = os.path.join(self.path_to_record, f"{self.cell_name}_{self.run_name}.json")
-        with open(path, 'w') as f:
-            json.dump(record, f, ensure_ascii=False)
-        print(f"Saved at {path}")
-
-class RunReader(Run):
-    def __init__(self):
-        super().__init__()
-        self._set_run()
-        self._read_current_record()
-        self._set_abs_path()
-
-    """current_run.txtから現在のrunを取得する"""
-    def _set_run(self):
-        with open(self.path_to_current_run, 'r') as f:
-            run = f.read()
-        self.current_run = run
-
-    """current_runのjsonを読み込む"""
-    def _read_current_record(self) -> dict:
-        path = os.path.join(self.path_to_record, f"{self.current_run}.json")
-        with open(path, 'r') as f:
-            record = json.load(f)
-        self.record = record
-
-    """外部ストレージからのpathを設定"""
-    def _set_abs_path(self):
-        self.abs_path = os.path.join(self.storage.path_to_data_root, self.record['rel_path'])

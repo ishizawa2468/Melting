@@ -144,6 +144,7 @@ class HDF5Reader(HDF5):
         return value
 
     def print_contents(self, preview_elements=2):
+        print(f"データのPreviewは、多い場合は{preview_elements+1}まで")
         with h5py.File(self.file_path, 'r') as f:
             def print_structure(name, obj):
                 if isinstance(obj, h5py.Dataset):
@@ -154,7 +155,7 @@ class HDF5Reader(HDF5):
                     else:
                         # スカラーでない場合は通常のスライス処理
                         preview = obj[:preview_elements] if obj.size >= preview_elements else obj[:]
-                    print(f"\t -> Dataset: {name}, Shape: {obj.shape}, Type: {obj.dtype}, Preview(多い場合は3つまで): {preview}")
+                    print(f"\t -> Dataset: {name}, Shape: {obj.shape}, Type: {obj.dtype}, Preview: {preview}")
                 elif isinstance(obj, h5py.Group):
                     # グループの場合、グループ名のみを表示
                     print(f"Group: {name}")
