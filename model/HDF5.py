@@ -12,8 +12,12 @@ class HDF5(Common):
         super().__init__()  # ログ用
         if any(file_path.endswith(ext) for ext in self.SUPPORTED_FILE_TYPES):
             self.file_path = file_path
-            with h5py.File(self.file_path, 'r') as f:
-                self.path_list = self._get_all_dataset_paths(f)
+            # ファイルが存在すれば、ファイル内のpath構造を設定する。
+            if os.path.exists(file_path):
+                with h5py.File(self.file_path, 'r') as f:
+                    self.path_list = self._get_all_dataset_paths(f)
+            else:
+                print('ファイルが見つかりません。: ' + self.file_path)
         else:
             raise ValueError(
                 f"ファイルパスが無効です。対応するHDFファイルでない可能性があります。\n\t有効なもの: {self.SUPPORTED_FILE_TYPES}"

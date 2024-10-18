@@ -38,17 +38,28 @@ class Run(Setting):
     def get_file_path(self, target="", excludes=[], log=False) -> str:
         # targetsを含んでexcludesを含まないものを返す
         files = os.listdir(self.run_path)
+
         for i, file in enumerate(files):
             print(f"{i+1}: {file}") if log else None
-            if target in file: # targetが入るファイル名
-                for ex in excludes: # excludesのどれかに該当するものを弾く該当する
+            # 隠しファイルはスキップ
+            if file.startswith('.'):
+                continue
+            if target in file:  # targetが含まれるファイル名
+                excluded = False
+                for ex in excludes:  # excludes のいずれかに該当する場合を弾く
                     if ex in file:
                         print(f"target: {file}, but excluded by {ex}") if log else None
-                        continue
-                print(f"target: {file}") if log else None
-                return file
+                        excluded = True
+                        break  # excludesに該当するものがあれば、そのファイルをスキップ
+
+                if not excluded:
+                    print(f"target: {file}") if log else None
+                    return file  # 条件を満たしたファイルを返す
             else:
                 print(f"{file} is out of target.") if log else None
+
+        # 該当するファイルが無い場合
+        return None
 
     def get_rel_path(self, path=""):
         data_root = self.storage.path_to_data_root
@@ -120,7 +131,6 @@ class RunReader(Run):
 
 """
 runの設定のコントローラー
-あまり使わない
 """
 class RunsController(Run):
     def __init__(self):
