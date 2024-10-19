@@ -114,9 +114,11 @@ if 'file_path' in st.session_state and os.path.isfile(st.session_state.file_path
                     data = f[dataset_path][...]
 
                     if isinstance(data, np.ndarray):
+                        print(f"{data.ndim = }")
                         if data.ndim == 0:
                             st.write(f"{data}")
                         elif data.ndim == 1:
+                            st.write(f"{data}")
                             fig, ax = plt.subplots()
                             ax.plot(data)
                             st.pyplot(fig)
