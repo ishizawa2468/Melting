@@ -19,6 +19,9 @@ class Run(Setting):
     def get_run_hdf5_path(self):
         return os.path.join(self.storage.path_to_run_hdf, self.get_run_name()+".hdf5")
 
+    def get_heavy_hdf_folder_path(self):
+        return self.storage.path_to_heavy_hdf
+
     def create_writer(self):
         self.writer = RunWriter()
         self.writer.cell_name = self.cell_name

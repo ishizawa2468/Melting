@@ -94,7 +94,7 @@ class NxsFile(HDF5Reader):
     """maskファイルの設定"""
     def set_mask(self, *, mask_path=None):
         if mask_path.endswith('.npy'):
-            print(f"Set mask: {mask_path}")
+            print(f" > Set mask: {mask_path}")
             self.ai.mask = np.load(mask_path) # AzimuthalIntegratorを作成した後でないとエラー
         else:
             raise Exception(f'Mask path {mask_path} not .npy')
@@ -106,7 +106,7 @@ class NxsFile(HDF5Reader):
             raise ValueError("poni_pathがNoneです")
         else:
             self.poni_path = poni_path
-            print(f"Set poni: {self.poni_path}")
+            print(f" > Set poni: {self.poni_path}")
             self.ai.load(self.poni_path)
 
     def get_tth(self, npt_rad=None):
@@ -152,8 +152,6 @@ class NxsFile(HDF5Reader):
         try:
             frame_data = self._read_frame_data(frame)
             tth, I = self.ai.integrate1d(frame_data, npt=npt_rad, unit="2th_deg")
-            if frame == 3:
-                print(tth)
             return I # tthは別でメソッドを作っている
         except Exception as e:
             raise RuntimeError(f"Frame {frame} の 1D 積分中にエラーが発生しました: {str(e)}")

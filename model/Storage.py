@@ -15,6 +15,7 @@ class Storage(Setting):
         self.path_to_data_root = data.get("path_to_data_root") # 実験データのrootフォルダ
         self.path_to_run_hdf = data.get("path_to_run_hdf") # それぞれのrunのHDF
         self.path_to_save_fig = data.get("path_to_save_fig")# 図を保存するとこ
+        self.path_to_heavy_hdf = data.get("path_to_heavy_hdf")
         # ログを保存するとこ
 
     """storage_setting.jsonの内容を表示する"""
