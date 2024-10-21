@@ -167,3 +167,88 @@ class HDF5Reader(HDF5):
 
             # HDF5ファイルの中身を再帰的に探索
             f.visititems(print_structure)
+
+    def create_fetcher(self, query: str):
+        """
+        queryを使ってHDFDataFetcherオブジェクトを作成し、検索したデータパスに基づいて返す
+        """
+        fetcher = HDFDataFetcher(file_path=self.file_path)
+        fetcher.set_data_path(query=query)
+        return fetcher
+
+
+class HDFDataFetcher:
+    def __init__(self, file_path: str, data_path: str = None):
+        """
+        file_path: HDF5ファイルのパス
+        data_path: 初期化時に指定するHDF5ファイル内のデータセットのパス
+        """
+        self.file_path = file_path
+        self.data_path = data_path
+        self.dataset_shape = None
+        self.path_list = self._get_all_dataset_paths()
+
+        if data_path:
+            self._initialize_dataset_shape()
+
+    def _get_all_dataset_paths(self):
+        """ファイル内の全データセットパスを取得"""
+        with h5py.File(self.file_path, 'r') as f:
+            dataset_paths = []
+            def collect_datasets(name, obj):
+                if isinstance(obj, h5py.Dataset):
+                    dataset_paths.append(name)
+            f.visititems(collect_datasets)
+        return dataset_paths
+
+    def _initialize_dataset_shape(self):
+        """指定されたdata_pathのデータセットの形状を初期化"""
+        with h5py.File(self.file_path, 'r') as f:
+            if self.data_path in f:
+                self.dataset_shape = f[self.data_path].shape
+            else:
+                raise KeyError(f"指定されたデータパス '{self.data_path}' が見つかりません。")
+
+    def fetch_by_frame(self, frame: int):
+        """
+        指定されたframeに基づいて、データの一部を取得する
+        frame: 取得したいデータのframe（インデックス）
+        """
+        if self.dataset_shape is None:
+            raise RuntimeError("データセットのshapeが初期化されていません。")
+
+        if frame >= self.dataset_shape[0]:
+            raise IndexError(f"指定されたframe {frame} は範囲外です (最大: {self.dataset_shape[0] - 1})。")
+
+        # 指定されたframeのデータを取得
+        with h5py.File(self.file_path, 'r') as f:
+            dataset = f[self.data_path]
+            return dataset[frame]  # frameの部分だけを返す
+
+    def get_shape(self):
+        """データセットの形状を返す"""
+        return self.dataset_shape
+
+    def search_data_path(self, query: str):
+        """queryに基づいてデータパスを検索し、1つに絞られた場合のみ返す"""
+        result_list = []
+        print(f"「{query}」で検索します。")
+        for path in self.path_list:
+            if query in path:
+                result_list.append(path)
+
+        if len(result_list) == 1:
+            result = result_list[0]
+            print(f"\t-> {result} を返しました。")
+            return result
+        elif len(result_list) > 1:
+            raise Exception(f"複数のデータパスが見つかりました: {result_list}")
+        else:
+            raise Exception(f"「{query}」に一致するデータパスは見つかりませんでした。")
+
+    def set_data_path(self, query: str):
+        """
+        queryに基づいて検索したデータパスをdata_pathに設定し、データセットの形状を初期化する
+        """
+        self.data_path = self.search_data_path(query)
+        self._initialize_dataset_shape()
