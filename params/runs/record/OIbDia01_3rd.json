@@ -1,1 +1,10 @@
-{"sample_name": "BDD", "cell_name": "OIbDia01", "run_name": "3rd", "rel_path": "BDD/OIbDia01/3rd", "nxs_name": "OIbDia01_8_00000.nxs", "spe_name": "OIbDia01_  06.spe", "dist_name": null, "calib_name": null}
+{
+    "sample_name": "BDD",
+    "cell_name": "OIbDia01",
+    "run_name": "3rd",
+    "rel_path": "BDD/OIbDia01/3rd",
+    "nxs_name": "OIbDia01_8_00000.nxs",
+    "spe_name": "OIbDia01_  06.spe",
+    "dist_name": null,
+    "calib_name": null
+}

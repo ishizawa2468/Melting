@@ -61,6 +61,20 @@ class RunWriter:
         print(f"Run情報が {path} に保存されました")
         st.success(f"Run情報が {path} に保存されました！")
 
+    def update_current_run(self, run_name: str):
+        """current_run.txtにRun名を保存"""
+        with open(self.path_to_current_run, "w") as f:
+            f.write(run_name)
+        print(f"Current run updated to: {run_name}")
+        st.success(f"Current Run: {run_name} に設定されました！")
+
+    def get_current_run(self):
+        """current_run.txtの内容を取得"""
+        if os.path.exists(self.path_to_current_run):
+            with open(self.path_to_current_run, "r") as f:
+                return f.read().strip()
+        return None
+
 
 # ユーティリティ関数
 def get_folders(path, exclusions=["__pycache__", ".DS_Store", ".pyc", "_"]):
@@ -148,6 +162,14 @@ with left_col:
 # 右カラム：record確認と保存ボタン
 with right_col:
     if run_name:
+        # 現在の current_run.txt の内容を表示
+        st.subheader("現在の Current Run")
+        current_run = writer.get_current_run()
+        if current_run:
+            st.write(f"現在の Run: {current_run}")
+        else:
+            st.write("current_run.txt が設定されていません。")
+
         # 既存の record.json の内容を表示
         record_file_path = os.path.join(PATH_TO_RECORD, f"{cell_name}_{run_name}.json")
         if os.path.exists(record_file_path):
@@ -159,18 +181,29 @@ with right_col:
             st.subheader("Record情報")
             st.write("既存のRecord情報はありません。")
 
+        # 確認チェックボックス
+        st.subheader("JSON上書き確認")
+        confirm_overwrite = st.checkbox("既存のJSONファイルを上書き保存する")
+
         # 保存ボタン
-        if st.button("Run情報を保存"):
-            # Run情報の作成
-            record = {
-                "sample_name": sample_name,
-                "cell_name": cell_name,
-                "run_name": run_name,
-                "rel_path": f"{sample_name}/{cell_name}/{run_name}",
-                "nxs_name": os.path.basename(nxs_file) if nxs_file else None,
-                "spe_name": os.path.basename(spe_file) if spe_file else None,
-                "dist_name": os.path.basename(dist_file) if dist_file else None,
-                "calib_name": os.path.basename(calib_file) if calib_file else None,
-            }
-            # 保存
-            writer.save_record(record)
+        if st.button("JSONとcurrent_run.txtの両方を保存"):
+            if confirm_overwrite or not os.path.exists(record_file_path):
+                # Run情報の作成
+                record = {
+                    "sample_name": sample_name,
+                    "cell_name": cell_name,
+                    "run_name": run_name,
+                    "rel_path": f"{sample_name}/{cell_name}/{run_name}",
+                    "nxs_name": os.path.basename(nxs_file) if nxs_file else None,
+                    "spe_name": os.path.basename(spe_file) if spe_file else None,
+                    "dist_name": os.path.basename(dist_file) if dist_file else None,
+                    "calib_name": os.path.basename(calib_file) if calib_file else None,
+                }
+                # 保存
+                writer.save_record(record)
+                writer.update_current_run(f"{cell_name}_{run_name}")
+            else:
+                st.warning("JSON上書きの確認チェックボックスにチェックを入れてください。")
+
+        if st.button("current_run.txtだけ更新"):
+            writer.update_current_run(f"{cell_name}_{run_name}")
