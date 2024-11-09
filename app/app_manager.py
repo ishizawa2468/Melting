@@ -3,8 +3,9 @@ import subprocess
 
 # アプリのリスト (それぞれのStreamlitアプリのパスを指定)
 apps = {
-    "HDF viewer": "app/hdf_viewer.py",
-    "Setting Editor": "app/setting_editor.py",
+    "HDF Viewer": "app/apps/hdf_viewer.py",
+    "Setting Editor": "app/apps/setting_editor.py",
+    "Run Selector": "app/apps/run_selector.py",
     # "Another app": "path_to_app.py",
 }
 
