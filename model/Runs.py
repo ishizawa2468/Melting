@@ -98,17 +98,23 @@ class RunWriter(Run):
         print(f"Saved at {path}")
 
 class RunReader(Run):
-    def __init__(self):
+    def __init__(self, run_name=None):
         super().__init__()
-        self._set_run()
+        if run_name is None:
+            self._set_run_from_txt()
+        else:
+            self._set_run_by_arg(run_name)
         self._read_current_record()
         self._set_abs_path()
 
     """current_run.txtから現在のrunを取得する"""
-    def _set_run(self):
+    def _set_run_from_txt(self):
         with open(self.path_to_current_run, 'r') as f:
             run = f.read()
         self.current_run = run
+
+    def _set_run_by_arg(self, run_name):
+        self.current_run = run_name
 
     """current_runのjsonを読み込む"""
     def _read_current_record(self) -> dict:
