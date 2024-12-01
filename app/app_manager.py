@@ -3,10 +3,11 @@ import subprocess
 
 # アプリのリスト (それぞれのStreamlitアプリのパスを指定)
 apps = {
+    "Run Selector": "app/apps/run_selector.py",
+    "SPE Rotator": "app/spe_rotator/app.py",
     "HDF Viewer": "app/hdf_viewer/app.py",
     # "HDF Viewer_old": "app/apps/hdf_viewer.py",
     "Setting Editor": "app/apps/setting_editor.py",
-    "Run Selector": "app/apps/run_selector.py",
     # "Another app": "path_to_app.py",
 }
 

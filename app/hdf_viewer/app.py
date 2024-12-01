@@ -12,10 +12,10 @@ import util
 st.set_page_config(
     page_title="HDF Viewer",
     layout="wide",
-    initial_sidebar_state="expanded",
 )
 
 st.title("HDF Viewer")
+
 up_col1, up_col2 = st.columns(2)
 with up_col1:
     st.markdown(
