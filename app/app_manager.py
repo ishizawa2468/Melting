@@ -14,6 +14,7 @@ apps = {
 st.title("Streamlit App Manager")
 
 # アプリ選択
+# TODO セレクトボックスじゃなく、簡単な説明とそのアプリの起動ボタンを分けて表示する
 selected_app = st.selectbox("Select an app to launch", list(apps.keys()))
 
 if st.button("Launch App"):

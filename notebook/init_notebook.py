@@ -15,7 +15,6 @@ print(f"Model path {model_path} is added to sys.path")
 
 """plot用の設定"""
 import matplotlib.pyplot as plt
-plt.rcParams['font.family'] = 'Arial'
 plt.rcParams['mathtext.fontset'] = 'cm'     #数式用のフォントejavuserif" or "cm"
 plt.rcParams['xtick.direction'] = 'in'      #x軸の目盛線 #内in')か外向き('out')か双方向か('inout')
 plt.rcParams['ytick.direction'] = 'in'      #y軸の目盛線 #内in')か外向き('out')か双方向か('inout')
@@ -25,3 +24,11 @@ plt.rcParams['font.size'] = 18               #フォントの大きさ
 plt.rcParams['axes.linewidth'] = 0.8        #軸の線幅edge linewidth。囲みの太さ
 plt.rcParams['figure.dpi'] = 300
 plt.rcParams['figure.figsize'] = (8, 6)
+# Arialフォントを設定
+plt.rcParams.update({
+    "font.family": "Arial",           # フォントをArialに設定
+    "mathtext.fontset": "custom",     # カスタムフォントを指定
+    "mathtext.rm": "Arial",           # 数式の通常テキスト部分
+    "mathtext.it": "Arial",    # 数式のイタリック部分
+    "mathtext.bf": "Arial"       # 数式の太字部分
+})

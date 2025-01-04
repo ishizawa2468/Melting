@@ -60,7 +60,7 @@ class NxsFile(HDF5Reader):
         run_row = None # これに目当ての行番号を入れる
         for row in range(1, sheet.max_row + 1):
             if sheet[f'C{row}'].value == self.run_name:
-                run_row = row
+                run_row = row+1
                 break
         # 見つからなかったらエラーを出す
         if run_row is None:
